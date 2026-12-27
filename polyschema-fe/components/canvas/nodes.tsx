@@ -128,6 +128,7 @@ const NotesCard = memo(function NotesCard({ data }: NodeProps<NotesNode>) {
 export const nodeTypes = {
   table: TableCard,
   frame: Frame,
-  output: OutputCard,
+  // Not "output": React Flow has built-in styles for that name.
+  code: OutputCard,
   notes: NotesCard,
 };

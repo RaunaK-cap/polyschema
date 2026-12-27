@@ -3,7 +3,7 @@ import type { Conversion, Note, NoteLevel, Output, Schema, Table } from "@/lib/s
 
 export type TableNode = Node<{ table: Table; level: NoteLevel }, "table">;
 export type FrameNode = Node<{ label: string; detail: string }, "frame">;
-export type OutputNode = Node<{ output: Output }, "output">;
+export type OutputNode = Node<{ output: Output }, "code">;
 export type NotesNode = Node<{ notes: Note[] }, "notes">;
 export type CanvasNode = TableNode | FrameNode | OutputNode | NotesNode;
 
@@ -133,7 +133,7 @@ export function layout({ schema, notes, outputs }: Conversion) {
   outputs.forEach((output, index) => {
     nodes.push({
       id: outputId(output.target),
-      type: "output",
+      type: "code",
       position: { x: frameWidth + 140 + index * (OUTPUT_WIDTH + 56), y: 0 },
       width: OUTPUT_WIDTH,
       data: { output },

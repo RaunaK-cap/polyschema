@@ -9,6 +9,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  type FitViewOptions,
 } from "@xyflow/react";
 import { DitherButton } from "@/components/dither-button";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,11 @@ import type { Conversion } from "@/lib/schema/types";
 import { FRAME_ID, layout, outputId, type CanvasNode } from "./layout";
 import { nodeTypes } from "./nodes";
 
-const FIT = { padding: 0.08, maxZoom: 1 };
+/** Leaves room at the bottom for the jump bar, and on the left for the controls. */
+const FIT: FitViewOptions = {
+  padding: { top: "24px", right: "32px", bottom: "72px", left: "64px" },
+  maxZoom: 1,
+};
 
 export function SchemaCanvas({
   conversion,
