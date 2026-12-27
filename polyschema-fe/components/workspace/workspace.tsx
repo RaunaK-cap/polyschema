@@ -7,6 +7,7 @@ import { DitherButton } from "@/components/dither-button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { chatTransport, type ChatMessage } from "@/lib/chat";
 import { EXAMPLE_SCHEMA } from "@/lib/example-schema";
+import { DotPanelIcon } from "./dot-panel-icon";
 import { ExportMenu } from "./export-menu";
 
 /** The newest reply that carries a schema decides what the canvas shows. */
@@ -36,7 +37,9 @@ export function Workspace() {
       />
       <SidebarInset className="min-w-0 overflow-hidden border">
         {/* These float over the canvas, so it can use the full height. */}
-        <SidebarTrigger className="absolute top-2.5 left-2.5 z-10 bg-background" />
+        <SidebarTrigger className="absolute top-2.5 left-2.5 z-10 bg-background">
+          <DotPanelIcon />
+        </SidebarTrigger>
         {conversion && (
           <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-2">
             <DitherButton
