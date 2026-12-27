@@ -17,9 +17,9 @@ import type { Conversion } from "@/lib/schema/types";
 import { FRAME_ID, layout, outputId, type CanvasNode } from "./layout";
 import { nodeTypes } from "./nodes";
 
-/** Leaves room at the bottom for the jump bar, and on the left for the controls. */
+/** Leaves room at the top and bottom for the buttons, and on the left for the controls. */
 const FIT: FitViewOptions = {
-  padding: { top: "24px", right: "32px", bottom: "72px", left: "64px" },
+  padding: { top: "56px", right: "32px", bottom: "72px", left: "64px" },
   maxZoom: 1,
 };
 
@@ -49,6 +49,7 @@ export function SchemaCanvas({
         nodesConnectable={false}
         deleteKeyCode={null}
         forceColorMode="light"
+        proOptions={{ hideAttribution: true }}
       >
         <Background gap={20} size={1.2} />
         {conversion ? (
@@ -61,7 +62,7 @@ export function SchemaCanvas({
             <div className="flex flex-col items-center gap-3 text-center">
               <div>
                 <p className="text-base font-medium">Your schema will appear here</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground/70">
                   Tables, relations, and the Prisma, Drizzle and SQLAlchemy versions.
                 </p>
               </div>
