@@ -115,9 +115,9 @@ export const chatTransport: ChatTransport<ChatMessage> = {
           warnings && count(warnings, "warning"),
         ].filter(Boolean);
         reply(
-          `Your ${count(schema.tables.length, "table")} and ${count(columns.length, "column")} are on the canvas, with each version beside them. ${
+          `Your ${count(schema.tables.length, "table")} and ${count(columns.length, "column")} are on the canvas, with each version below them. ${
             issues.length
-              ? `The schema has ${issues.join(" and ")}, listed under your tables.`
+              ? `The schema has ${issues.join(" and ")}, listed beside your tables.`
               : "I found no problems in the schema itself."
           }`
         );

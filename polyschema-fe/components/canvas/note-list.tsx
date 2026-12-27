@@ -17,15 +17,15 @@ export function LevelIcon({ level, className }: { level: NoteLevel; className?: 
   return <Icon aria-label={label} className={cn("size-3.5 shrink-0", colour, className)} />;
 }
 
-export function NoteList({ notes }: { notes: Note[] }) {
+export function NoteList({ notes, large }: { notes: Note[]; large?: boolean }) {
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className={cn("flex flex-col", large ? "gap-4 text-base" : "gap-2.5 text-sm")}>
       {notes.map((note, index) => (
         <li key={index} className="flex gap-2">
           <LevelIcon level={note.level} className="mt-0.5" />
           <div className="min-w-0 wrap-break-word">
-            <div className="text-sm font-medium">{note.title}</div>
-            <p className="text-sm text-muted-foreground">
+            <div className="font-medium">{note.title}</div>
+            <p className="text-muted-foreground">
               <InlineCode text={note.detail} />
             </p>
           </div>

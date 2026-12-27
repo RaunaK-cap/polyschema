@@ -15,6 +15,25 @@ export function typeLabel({ type }: Column) {
   return `${name}${args}${type.array ? "[]" : ""}`;
 }
 
+/** A short form of what the column gets when nothing is given. */
+export function defaultLabel({ default: value, updatedAt }: Column) {
+  if (updatedAt) return "auto-updated";
+  if (!value) return "";
+  switch (value.kind) {
+    case "now":
+      return "= now";
+    case "autoincrement":
+      return "auto";
+    case "db-uuid":
+    case "app-uuid":
+      return "= uuid";
+    case "app-cuid":
+      return "= cuid";
+    default:
+      return `= ${value.value}`;
+  }
+}
+
 const bullets = (lines: string[]) => lines.map((line) => `• ${line}`).join("\n");
 const noteLines = (notes: Note[]) =>
   bullets(notes.map((note) => `${note.title}. ${note.detail}`));
