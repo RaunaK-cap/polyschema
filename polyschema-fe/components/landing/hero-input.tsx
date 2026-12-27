@@ -33,7 +33,7 @@ export function HeroInput() {
         rows={1}
         aria-label="Your schema"
         placeholder="Paste your schema here..."
-        className="block field-sizing-content max-h-48 min-h-[4.5rem] min-w-0 flex-1 scrollbar-none resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-normal outline-none placeholder:text-foreground/45"
+        className="block field-sizing-content max-h-48 min-h-[4.5rem] min-w-0 flex-1 scrollbar-none resize-none bg-transparent px-2 py-1.5 leading-normal outline-none placeholder:text-foreground/45"
       />
       <DitherButton type="submit">Go</DitherButton>
     </form>

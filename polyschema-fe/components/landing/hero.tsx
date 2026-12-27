@@ -25,7 +25,7 @@ export function Hero() {
         </nav>
       </header>
       <div className="relative flex flex-1 flex-col items-center justify-center px-5 pb-24 text-center">
-        <h1 className="hero-reveal text-[clamp(3.75rem,9vw,7.25rem)] leading-[1.02] font-light tracking-[-0.055em]">
+        <h1 className="hero-reveal font-display text-[clamp(3.5rem,8vw,6.5rem)] leading-[0.95] font-medium tracking-[-0.02em]">
           <span data-particle-text className="block whitespace-nowrap">
             one schema.
           </span>

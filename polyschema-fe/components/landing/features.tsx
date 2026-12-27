@@ -71,7 +71,7 @@ export function Features() {
       className="flex min-h-svh scroll-mt-0 flex-col justify-center gap-14 border-t bg-sidebar px-6 py-24"
     >
       <div className="mx-auto w-full max-w-6xl">
-        <h2 className="max-w-2xl text-[clamp(2rem,4.4vw,3.5rem)] leading-[1.05] font-light tracking-[-0.045em] text-balance">
+        <h2 className="max-w-2xl font-display text-[clamp(2.25rem,4.6vw,3.75rem)] leading-none font-medium tracking-[-0.02em] text-balance">
           paste it once. read it everywhere.
         </h2>
         <p className="mt-4 max-w-lg text-[1.1875rem] leading-relaxed text-foreground/65">

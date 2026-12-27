@@ -3,13 +3,15 @@
 export type OutlinePoint = { x: number; y: number; shade: number };
 
 const STEP = 1.5;
+/** Room around a line for letters that reach past its box, in pixels. */
+const BLEED = 16;
 
 function textPoints(line: HTMLElement, origin: DOMRect): OutlinePoint[] {
   const box = line.getBoundingClientRect();
   const style = getComputedStyle(line);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(box.width / STEP);
-  canvas.height = Math.ceil(box.height / STEP);
+  canvas.width = Math.ceil((box.width + BLEED * 2) / STEP);
+  canvas.height = Math.ceil((box.height + BLEED * 2) / STEP);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx || !canvas.width || !canvas.height) return [];
   ctx.scale(1 / STEP, 1 / STEP);
@@ -17,7 +19,7 @@ function textPoints(line: HTMLElement, origin: DOMRect): OutlinePoint[] {
   ctx.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
   const text = line.textContent ?? "";
   const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText(text);
-  ctx.fillText(text, 0, (box.height - up - down) / 2 + up);
+  ctx.fillText(text, BLEED, BLEED + (box.height - up - down) / 2 + up);
 
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const points: OutlinePoint[] = [];
@@ -26,8 +28,8 @@ function textPoints(line: HTMLElement, origin: DOMRect): OutlinePoint[] {
       const alpha = data[(y * canvas.width + x) * 4 + 3];
       if (alpha > 60)
         points.push({
-          x: box.left - origin.left + (x + 0.5) * STEP,
-          y: box.top - origin.top + (y + 0.5) * STEP,
+          x: box.left - origin.left - BLEED + (x + 0.5) * STEP,
+          y: box.top - origin.top - BLEED + (y + 0.5) * STEP,
           shade: alpha / 255,
         });
     }

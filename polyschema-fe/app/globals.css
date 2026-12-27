@@ -9,6 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-cormorant);
   --font-heading: var(--font-geist-sans);
   /* One step smaller than Tailwind's defaults: the whole app uses compact type. */
   --text-xs: 0.6875rem;
