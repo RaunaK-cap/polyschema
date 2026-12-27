@@ -1,4 +1,3 @@
-import "./landing.css";
 import { Logo } from "@/components/workspace/logo";
 import { CanvasLink } from "./canvas-link";
 import { HeroBackground } from "./hero-background";
@@ -8,7 +7,7 @@ export function Hero() {
   return (
     <section
       data-hero
-      className="hero-paper relative flex min-h-svh flex-col overflow-hidden bg-[#fbfbfb]"
+      className="relative flex min-h-svh flex-col overflow-hidden"
     >
       <HeroBackground />
       <div aria-hidden="true" className="hero-haze hero-reveal absolute inset-0" />

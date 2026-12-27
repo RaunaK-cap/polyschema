@@ -28,7 +28,7 @@ function DocsLink({ href, children }: { href: string; children: ReactNode }) {
 
 export function Footer() {
   return (
-    <footer className="relative min-h-[36rem] overflow-hidden border-t bg-white px-6 pt-12 pb-64 text-base sm:min-h-[34rem]">
+    <footer className="relative overflow-hidden px-6 pt-12 pb-56 text-base sm:min-h-[27rem] sm:pb-48">
       <ButterflyPile />
       <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-[1fr_1fr_auto_1fr_1fr]">
         <p className="col-span-2 flex items-center justify-center gap-1.5 text-[1.5rem] font-medium tracking-tight sm:order-3 sm:col-span-1 sm:self-start sm:px-10">

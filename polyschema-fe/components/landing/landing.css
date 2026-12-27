@@ -1,5 +1,6 @@
-/* Faint paper lines, like a scan. */
-.hero-paper {
+/* Faint paper lines, like a scan. They run behind the whole page. */
+.paper {
+  background-color: #fbfbfb;
   background-image:
     repeating-linear-gradient(90deg, rgb(0 0 0 / 0.028) 0 1px, transparent 1px 5px),
     repeating-linear-gradient(0deg, rgb(0 0 0 / 0.022) 0 1px, transparent 1px 45px);
@@ -42,11 +43,4 @@
       rgb(246 246 246 / 0) 100%
     );
   }
-}
-/* Wide squares, like the paper behind a technical drawing. */
-.features-grid {
-  background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.045) 1px, transparent 1px) 50% 0 / 5.5rem 5.5rem,
-    linear-gradient(rgb(0 0 0 / 0.045) 1px, transparent 1px) 50% 0 / 5.5rem 5.5rem,
-    #fcfcfd;
 }

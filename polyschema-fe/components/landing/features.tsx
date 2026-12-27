@@ -11,12 +11,12 @@ import {
 import { ChatArt, ChecksArt, ChipArt, FilesArt, RelationsArt, TowerArt } from "./feature-art";
 
 const FEATURES: { title: string; text: string; Icon: LucideIcon; Art: ComponentType }[] = [
-  { title: "Three ORMs at Once", text: "Prisma, Drizzle and SQLAlchemy.", Icon: LayersIcon, Art: TowerArt },
-  { title: "Reads What You Paste", text: "Postgres SQL or a Prisma schema.", Icon: ClipboardPasteIcon, Art: ChipArt },
-  { title: "Ready to Copy", text: "Copy the code or export the file.", Icon: CopyIcon, Art: FilesArt },
-  { title: "Ask About Any Card", text: "Chat about one table or one ORM.", Icon: MessageCircleIcon, Art: ChatArt },
-  { title: "Relations Drawn for You", text: "See how your tables connect.", Icon: WorkflowIcon, Art: RelationsArt },
-  { title: "Problems Flagged Early", text: "Missing indexes, unsupported types.", Icon: TriangleAlertIcon, Art: ChecksArt },
+  { title: "three orms at once", text: "Prisma, Drizzle and SQLAlchemy.", Icon: LayersIcon, Art: TowerArt },
+  { title: "reads what you paste", text: "Postgres SQL or a Prisma schema.", Icon: ClipboardPasteIcon, Art: ChipArt },
+  { title: "ready to copy", text: "Copy the code or export the file.", Icon: CopyIcon, Art: FilesArt },
+  { title: "ask about any card", text: "Chat about one table or one ORM.", Icon: MessageCircleIcon, Art: ChatArt },
+  { title: "relations drawn for you", text: "See how your tables connect.", Icon: WorkflowIcon, Art: RelationsArt },
+  { title: "problems flagged early", text: "Missing indexes, unsupported types.", Icon: TriangleAlertIcon, Art: ChecksArt },
 ];
 
 function FeatureIcon({ Icon }: { Icon: LucideIcon }) {
@@ -50,37 +50,23 @@ function FeatureIcon({ Icon }: { Icon: LucideIcon }) {
   );
 }
 
-const CORNERS = [
-  "-top-px -left-px border-t border-l",
-  "-top-px -right-px border-t border-r",
-  "-bottom-px -left-px border-b border-l",
-  "-right-px -bottom-px border-r border-b",
-];
-
 export function Features() {
   return (
-    <section id="features" className="features-grid border-t px-4 py-24 sm:px-6">
+    <section id="features" className="px-6 py-24">
       <h2 className="mx-auto mb-12 max-w-2xl text-center font-display text-[clamp(2.25rem,4.6vw,3.75rem)] leading-none font-medium tracking-[-0.02em] text-balance">
         paste it once. read it everywhere.
       </h2>
-      <div className="relative mx-auto max-w-6xl border bg-white p-3 sm:p-5">
-        {CORNERS.map((corner) => (
-          <span
-            key={corner}
-            aria-hidden="true"
-            className={`absolute size-2.5 border-foreground/70 ${corner}`}
-          />
-        ))}
-        <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto max-w-5xl">
+        <ul className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ title, text, Icon, Art }) => (
             <li key={title} className="group flex flex-col">
-              <div className="px-2 py-4">
+              <div className="mb-5">
                 <Art />
               </div>
-              <div className="mt-auto rounded-2xl border bg-white p-6 transition-colors group-hover:border-foreground/20">
+              <div className="mt-auto">
                 <FeatureIcon Icon={Icon} />
-                <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
-                <p className="mt-1.5 text-base text-foreground/60">{text}</p>
+                <h3 className="mt-3 font-display text-[1.375rem] leading-tight font-medium">{title}</h3>
+                <p className="mt-1 text-sm text-foreground/55">{text}</p>
               </div>
             </li>
           ))}

@@ -28,7 +28,7 @@ function Art({ children }: { children: ReactNode }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="mx-auto block w-full max-w-sm"
+      className="mx-auto block w-full max-w-sm font-display font-medium"
     >
       {children}
     </svg>
@@ -113,8 +113,7 @@ export function TowerArt() {
               transform={lieFlat(x, y, 9)}
               textAnchor="middle"
               dominantBaseline="central"
-              fontSize="17"
-              fontWeight="600"
+              fontSize="21"
               fill={index === 1 ? BLUE : INK}
             >
               {label}
@@ -171,6 +170,7 @@ export function ChipArt() {
           return [1, -1].map((side) => (
             <g key={`${offset}${side}`} stroke={LINE} fill="#fff">
               <path
+                fill="none"
                 d={line([
                   iso(side * 58, offset),
                   iso(side * 80, offset),
@@ -179,6 +179,7 @@ export function ChipArt() {
                 ])}
               />
               <path
+                fill="none"
                 d={line([
                   iso(offset, side * 58),
                   iso(offset, side * 80),
@@ -344,7 +345,7 @@ export function ChatArt() {
               stroke={color}
               strokeWidth={answer ? 1.4 : 1}
             />
-            <text x="53" y="19" fontSize="11" fill={answer ? BLUE : FAINT}>
+            <text x="53" y="19.5" fontSize="14" fill={answer ? BLUE : FAINT}>
               {text}
             </text>
           </g>
@@ -352,7 +353,7 @@ export function ChatArt() {
       })}
       <g transform="translate(28 210)">
         <rect width="164" height="36" rx="18" fill="#fff" stroke={LINE} />
-        <text x="17" y="22" fontSize="11.5" fill={INK}>
+        <text x="17" y="22.5" fontSize="14.5" fill={INK}>
           Ask about posts...
         </text>
         <SendIcon x="134" y="10" size={16} color={INK} strokeWidth={1.5} />
@@ -423,8 +424,7 @@ export function ChecksArt() {
             x="26"
             y="24"
             textAnchor="middle"
-            fontSize="11"
-            fontWeight="600"
+            fontSize="15"
             fill={flagged ? BLUE : INK}
           >
             {table}

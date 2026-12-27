@@ -5,7 +5,7 @@ const FLYERS = [
   { x: 0.16, y: 0.26, size: 1, speed: 74, beat: 7 },
   { x: 0.82, y: 0.22, size: 1.15, speed: 62, beat: 6.2 },
   { x: 0.9, y: 0.68, size: 0.85, speed: 86, beat: 8.4 },
-  { x: 0.66, y: 0.86, size: 1.05, speed: 68, beat: 6.6 },
+  { x: 0.66, y: 0.82, size: 1.05, speed: 68, beat: 6.6 },
   { x: 0.1, y: 0.7, size: 0.9, speed: 80, beat: 7.7 },
   { x: 0.42, y: 0.12, size: 0.75, speed: 92, beat: 9 },
 ];
@@ -27,7 +27,7 @@ const behindText = ({ x, y }: Spot) => Math.abs(x - 0.5) < 0.24 && Math.abs(y - 
 function pickSpot(from: Spot): Spot {
   let spot = from;
   for (let attempt = 0; attempt < 12; attempt++) {
-    spot = { x: between(0.05, 0.95), y: between(0.08, 0.92) };
+    spot = { x: between(0.05, 0.95), y: between(0.08, 0.84) };
     const crosses = [0.25, 0.5, 0.75, 1].some((t) =>
       behindText({ x: from.x + (spot.x - from.x) * t, y: from.y + (spot.y - from.y) * t })
     );

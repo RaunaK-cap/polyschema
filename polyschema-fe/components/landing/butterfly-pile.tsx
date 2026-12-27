@@ -32,7 +32,7 @@ export function ButterflyPile() {
       aria-hidden="true"
       // Lets the page transition break the pile into specks too.
       data-snapshot
-      className="pointer-events-none absolute inset-0 size-full"
+      className="pointer-events-none absolute inset-0 size-full mask-t-from-85%"
     />
   );
 }

@@ -33,11 +33,16 @@ const STARTLE = 78;
 const STILL = 7;
 const PASSES = 5;
 
-export function createPile(count: number, width: number, palettes: number) {
-  const bodies: Resting[] = Array.from({ length: count }, (_, index) => {
+const crowd = (width: number) => Math.round(Math.max(20, Math.min(72, width / 21)));
+
+export function createPile(startWidth: number, palettes: number) {
+  let pageWidth = startWidth;
+
+  function newcomer(index: number): Resting {
+    const width = pageWidth;
     const scale = (27 + Math.random() * 25) * (width < 640 ? 0.85 : 1);
     // Most land near the sides, which leaves the middle open.
-    const side = Math.random() ** 2.4 * 0.46;
+    const side = 0.02 + Math.random() ** 1.3 * 0.47;
     return {
       x: (index % 2 ? side : 1 - side) * width,
       y: -scale,
@@ -54,7 +59,9 @@ export function createPile(count: number, width: number, palettes: number) {
       rest: 0.55 + Math.random() * 0.45,
       touching: false,
     };
-  });
+  }
+
+  const bodies = Array.from({ length: crowd(pageWidth) }, (_, index) => newcomer(index));
 
   function settle(width: number, height: number) {
     for (const body of bodies) {
@@ -87,6 +94,14 @@ export function createPile(count: number, width: number, palettes: number) {
 
   return {
     bodies,
+    /** Spreads the pile over the new width, and adds or removes butterflies to match. */
+    resize(width: number) {
+      for (const body of bodies) body.x *= width / pageWidth;
+      pageWidth = width;
+      const wanted = crowd(width);
+      bodies.length = Math.min(bodies.length, wanted);
+      while (bodies.length < wanted) bodies.push(newcomer(bodies.length));
+    },
     /** Moves everything on by `delta` seconds. Returns false once all lie still. */
     step(delta: number, width: number, height: number) {
       let moving = false;

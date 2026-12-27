@@ -53,8 +53,7 @@ export function startPileScene(root: HTMLElement, canvas: HTMLCanvasElement, sti
   const ratio = Math.min(devicePixelRatio, 1.5);
   let width = root.clientWidth;
   let height = root.clientHeight;
-  const count = Math.round(Math.max(22, Math.min(80, width / 19)));
-  const pile = createPile(count, width, PALETTES.length);
+  const pile = createPile(width || innerWidth, PALETTES.length);
 
   let frame = 0;
   let last = 0;
@@ -105,6 +104,7 @@ export function startPileScene(root: HTMLElement, canvas: HTMLCanvasElement, sti
     width = root.clientWidth;
     height = root.clientHeight;
     if (!width || !height) return;
+    pile.resize(width);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     if (still) for (let i = 0; i < 1200 && pile.step(STEP, width, height); i++);
