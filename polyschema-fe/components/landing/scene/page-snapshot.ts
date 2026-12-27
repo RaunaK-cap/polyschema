@@ -7,7 +7,7 @@ type Box = { left: number; top: number; right: number; bottom: number };
 const STEP = 2;
 /** How far from white a pixel must be to earn a speck, out of 255. */
 const VISIBLE = 14;
-const SKIP = "svg, canvas, script, style, noscript, nextjs-portal, [data-page-transition]";
+const SKIP = "svg, canvas:not([data-snapshot]), script, style, noscript, nextjs-portal, [data-page-transition]";
 
 const overlap = (a: Box, b: Box): Box => ({
   left: Math.max(a.left, b.left),
@@ -104,6 +104,8 @@ function paintPage(ctx: CanvasRenderingContext2D) {
     ctx.rect(clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
     ctx.clip();
     if (node instanceof Element) paintBox(ctx, rect, style);
+    if (node instanceof HTMLCanvasElement && node.width > 0)
+      ctx.drawImage(node, rect.left, rect.top, rect.width, rect.height);
     if (node instanceof HTMLTextAreaElement || node instanceof Text) setFont(ctx, style);
     if (node instanceof HTMLTextAreaElement) paintField(ctx, node, rect, style);
     else if (node instanceof Text) paintText(ctx, node);
