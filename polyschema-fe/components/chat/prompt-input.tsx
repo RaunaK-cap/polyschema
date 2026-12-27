@@ -67,7 +67,8 @@ export function PromptInput({
         aria-label="Schema file"
         onChange={onAttach}
       />
-      <InputGroup className="bg-background">
+      {/* Send is disabled while empty, which would otherwise dim the whole field. */}
+      <InputGroup className="bg-background! opacity-100!">
         {file && (
           <InputGroupAddon align="block-start">
             <Attachment size="sm">
