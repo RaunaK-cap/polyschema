@@ -1,0 +1,36 @@
+import { CircleCheckIcon, TriangleAlertIcon, WrenchIcon } from "lucide-react";
+import { InlineCode } from "@/components/chat/chat-thread";
+import type { Note, NoteLevel } from "@/lib/schema/types";
+import { cn } from "@/lib/utils";
+
+const LEVELS: Record<
+  NoteLevel,
+  { label: string; icon: typeof CircleCheckIcon; className: string }
+> = {
+  good: { label: "Good", icon: CircleCheckIcon, className: "text-emerald-600" },
+  warning: { label: "Watch out", icon: TriangleAlertIcon, className: "text-amber-600" },
+  manual: { label: "Fix by hand", icon: WrenchIcon, className: "text-red-600" },
+};
+
+export function LevelIcon({ level, className }: { level: NoteLevel; className?: string }) {
+  const { icon: Icon, label, className: colour } = LEVELS[level];
+  return <Icon aria-label={label} className={cn("size-3.5 shrink-0", colour, className)} />;
+}
+
+export function NoteList({ notes }: { notes: Note[] }) {
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {notes.map((note, index) => (
+        <li key={index} className="flex gap-2">
+          <LevelIcon level={note.level} className="mt-0.5" />
+          <div className="min-w-0 wrap-break-word">
+            <div className="text-sm font-medium">{note.title}</div>
+            <p className="text-sm text-muted-foreground">
+              <InlineCode text={note.detail} />
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
