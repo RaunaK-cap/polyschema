@@ -17,11 +17,11 @@ export function Hero() {
           <Logo />
           Polyschema
         </span>
-        <nav className="flex items-center gap-1 rounded-lg border border-foreground/10 bg-white/85 p-1 text-base shadow-sm">
-          <a href="#features" className="rounded-md px-3 py-1.5 hover:bg-foreground/5">
+        <nav className="flex items-center gap-5 text-base">
+          <a href="#features" className="text-foreground/70 transition-colors hover:text-foreground">
             Features
           </a>
-          <Link href="/canvas" className="rounded-md px-3 py-1.5 hover:bg-foreground/5">
+          <Link href="/canvas" className="text-foreground/70 transition-colors hover:text-foreground">
             Open canvas
           </Link>
         </nav>
@@ -35,7 +35,7 @@ export function Hero() {
             every form.
           </span>
         </h1>
-        <p className="hero-reveal mt-5 mb-9 max-w-md text-[1.1875rem] leading-relaxed text-balance text-foreground/65">
+        <p className="hero-reveal mt-4 mb-8 max-w-sm text-[0.9375rem] leading-relaxed text-balance text-foreground/55">
           Paste your database schema and watch it become Prisma, Drizzle and SQLAlchemy.
         </p>
         <div className="hero-reveal flex w-full justify-center">
