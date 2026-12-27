@@ -143,6 +143,14 @@
     @apply bg-background text-sm text-foreground;
   }
   html {
+    /* Every rem follows this, so it sets the size of the whole app. */
+    font-size: 87.5%;
     @apply font-sans;
   }
+}
+
+/* React Flow sizes its zoom buttons in pixels. */
+.react-flow__controls-button {
+  width: 1.625rem;
+  height: 1.625rem;
 }

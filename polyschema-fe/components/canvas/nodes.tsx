@@ -30,7 +30,7 @@ const TableCard = memo(function TableCard({ data }: NodeProps<TableNode>) {
   const { table, level } = data;
   return (
     <div className={cn(card, "h-full overflow-hidden")}>
-      <div className="flex h-[33px] items-center gap-2 border-b bg-muted/50 px-2.5">
+      <div className="flex h-[29px] items-center gap-2 border-b bg-muted/50 px-2.5">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{table.name}</span>
         <LevelIcon level={level} />
       </div>
@@ -39,7 +39,7 @@ const TableCard = memo(function TableCard({ data }: NodeProps<TableNode>) {
         return (
           <div
             key={column.name}
-            className="relative flex h-[25px] items-center gap-1.5 px-2.5 text-xs"
+            className="relative flex h-[22px] items-center gap-1.5 px-2.5 text-xs"
           >
             <Handle
               type="target"
@@ -105,7 +105,7 @@ const OutputCard = memo(function OutputCard({ data }: NodeProps<OutputNode>) {
             />
           </CodeBlockActions>
         </CodeBlockHeader>
-        <CodeBlockContent className="max-h-[480px]">
+        <CodeBlockContent className="max-h-[420px]">
           {lines.map((line, index) => (
             <CodeBlockLine key={index}>{line}</CodeBlockLine>
           ))}

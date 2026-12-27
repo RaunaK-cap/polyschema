@@ -11,14 +11,14 @@ export const FRAME_ID = "schema";
 export const outputId = (target: string) => `output:${target}`;
 const tableId = (name: string) => `table:${name}`;
 
-const TABLE_WIDTH = 256;
-const HEADER_HEIGHT = 34;
-const ROW_HEIGHT = 25;
-const GAP_X = 88;
-const GAP_Y = 32;
-const PADDING = 24;
-const FRAME_HEADER = 40;
-export const OUTPUT_WIDTH = 520;
+const TABLE_WIDTH = 224;
+const HEADER_HEIGHT = 30;
+const ROW_HEIGHT = 22;
+const GAP_X = 77;
+const GAP_Y = 28;
+const PADDING = 21;
+const FRAME_HEADER = 35;
+export const OUTPUT_WIDTH = 455;
 
 const heightOf = (table: Table) => HEADER_HEIGHT + table.columns.length * ROW_HEIGHT + 2;
 
