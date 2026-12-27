@@ -104,19 +104,19 @@ export function targetNotes(schema: Schema, target: TargetId): Note[] {
       detail: "On Prisma 8, load this file with `prisma7Schema()` in prisma.config.ts, or move it to a contract.prisma file.",
     });
     add("manual", "Unsupported column types", unknown, (names) =>
-      `${names} can only be read and written with raw SQL.`);
+      `Read and write these with raw SQL: ${names}.`);
     add("warning", "BigInt breaks JSON", bigint, (names) =>
-      `${names} become JavaScript BigInt, which JSON.stringify can't handle.`);
+      `JSON.stringify can't handle the BigInt values in ${names}.`);
   }
   if (target === "drizzle") {
     add("warning", "Custom column types", unknown, (names) =>
-      `${names} use customType. Check the TypeScript type of each.`);
+      `Check the TypeScript type set for ${names}.`);
     add("warning", "updatedAt lives in your app", updated, (names) =>
-      `${names} change only on updates made through Drizzle, not raw SQL.`);
+      `Updates made through Drizzle change ${names}. Raw SQL doesn't.`);
     add("warning", "Needs a cuid package", cuid, (names) =>
       `Install @paralleldrive/cuid2 for ${names}. It makes cuid2 ids, which look different from Prisma's cuid().`);
     add("warning", "BigInt breaks JSON", bigint, (names) =>
-      `${names} become JavaScript BigInt, which JSON.stringify can't handle.`);
+      `JSON.stringify can't handle the BigInt values in ${names}.`);
     if (all.some(({ column }) => column.references))
       notes.push({
         level: "warning",
@@ -126,11 +126,11 @@ export function targetNotes(schema: Schema, target: TargetId): Note[] {
   }
   if (target === "sqlalchemy") {
     add("manual", "Column types to replace", unknown, (names) =>
-      `${names} were written as Text so the file still loads.`);
+      `Written as Text so the file still loads: ${names}.`);
     add("manual", "cuid() has no Python version built in", cuid, (names) =>
-      `${names} have no default now. Set the id yourself or add a cuid library.`);
+      `Nothing sets ${names} now. Set the id yourself or add a cuid library.`);
     add("warning", "updatedAt lives in your app", updated, (names) =>
-      `${names} change only on updates made through SQLAlchemy, not raw SQL.`);
+      `Updates made through SQLAlchemy change ${names}. Raw SQL doesn't.`);
     if (all.some(({ column }) => column.references))
       notes.push({
         level: "warning",
