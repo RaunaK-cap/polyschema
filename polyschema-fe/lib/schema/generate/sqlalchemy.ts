@@ -21,7 +21,7 @@ export function generateSqlAlchemy(schema: Schema) {
   const orm = new Set(["DeclarativeBase", "Mapped", "mapped_column"]);
   const postgres = new Set<string>();
   const python = new Map<string, Set<string>>();
-  const use = (name: string) => {
+  const need = (name: string) => {
     core.add(name);
     return name;
   };
@@ -56,27 +56,27 @@ export function generateSqlAlchemy(schema: Schema) {
       args.length ? `${type}(${args.join(", ")})` : type;
     switch (kind) {
       case "text":
-        return ["str", use("Text")];
+        return ["str", need("Text")];
       case "varchar":
-        return ["str", (use("String"), sized("String"))];
+        return ["str", (need("String"), sized("String"))];
       case "char":
-        return ["str", (use("CHAR"), sized("CHAR"))];
+        return ["str", (need("CHAR"), sized("CHAR"))];
       case "uuid":
-        return [from("uuid", "UUID"), use("Uuid")];
+        return [from("uuid", "UUID"), need("Uuid")];
       case "smallint":
-        return ["int", use("SmallInteger")];
+        return ["int", need("SmallInteger")];
       case "integer":
-        return ["int", use("Integer")];
+        return ["int", need("Integer")];
       case "bigint":
-        return ["int", use("BigInteger")];
+        return ["int", need("BigInteger")];
       case "real":
-        return ["float", use("REAL")];
+        return ["float", need("REAL")];
       case "double":
-        return ["float", use("Double")];
+        return ["float", need("Double")];
       case "decimal":
-        return [from("decimal", "Decimal"), (use("Numeric"), sized("Numeric"))];
+        return [from("decimal", "Decimal"), (need("Numeric"), sized("Numeric"))];
       case "boolean":
-        return ["bool", use("Boolean")];
+        return ["bool", need("Boolean")];
       case "timestamp":
       case "timestamptz": {
         const options = [
@@ -85,27 +85,27 @@ export function generateSqlAlchemy(schema: Schema) {
         ].filter(Boolean);
         return [
           from("datetime", "datetime"),
-          options.length ? `${dialect("TIMESTAMP")}(${options.join(", ")})` : use("DateTime"),
+          options.length ? `${dialect("TIMESTAMP")}(${options.join(", ")})` : need("DateTime"),
         ];
       }
       case "date":
-        return [from("datetime", "date"), use("Date")];
+        return [from("datetime", "date"), need("Date")];
       case "time":
         return [
           from("datetime", "time"),
-          args.length ? `${dialect("TIME")}(precision=${args[0]})` : use("Time"),
+          args.length ? `${dialect("TIME")}(precision=${args[0]})` : need("Time"),
         ];
       case "json":
-        return [from("typing", "Any"), use("JSON")];
+        return [from("typing", "Any"), need("JSON")];
       case "jsonb":
         return [from("typing", "Any"), dialect("JSONB")];
       case "bytes":
-        return ["bytes", use("LargeBinary")];
+        return ["bytes", need("LargeBinary")];
       case "enum":
-        return ["str", enums.get(name ?? "") ?? use("Text")];
+        return ["str", enums.get(name ?? "") ?? need("Text")];
       case "unknown":
         // Text keeps the file importable. The notes list each of these columns.
-        return ["str", use("Text")];
+        return ["str", need("Text")];
     }
   }
 
@@ -114,10 +114,10 @@ export function generateSqlAlchemy(schema: Schema) {
     if (!value) return undefined;
     // text() reads a single colon as a bound parameter.
     const server = (expression: string) =>
-      `server_default=${use("text")}(${quote(expression.replace(/(?<!:):(?=\w)/g, "\\:"))})`;
+      `server_default=${need("text")}(${quote(expression.replace(/(?<!:):(?=\w)/g, "\\:"))})`;
     switch (value.kind) {
       case "now":
-        return `server_default=${use("func")}.now()`;
+        return `server_default=${need("func")}.now()`;
       case "autoincrement":
         return undefined;
       case "db-uuid":
@@ -150,9 +150,9 @@ export function generateSqlAlchemy(schema: Schema) {
         column.type.array ? `${dialect("ARRAY")}(${type})` : type,
         column.default?.kind === "autoincrement" &&
           !(isKey && table.primaryKey.length === 1) &&
-          `${use("Identity")}()`,
+          `${need("Identity")}()`,
         reference &&
-          `${use("ForeignKey")}(${[
+          `${need("ForeignKey")}(${[
             quote(`${reference.table}.${reference.column}`),
             reference.onDelete !== "no action" && `ondelete=${quote(reference.onDelete.toUpperCase())}`,
             reference.onUpdate !== "no action" && `onupdate=${quote(reference.onUpdate.toUpperCase())}`,
@@ -163,8 +163,8 @@ export function generateSqlAlchemy(schema: Schema) {
         column.unique && "unique=True",
         defaultOf(column),
         // onupdate doesn't run on insert, unlike Prisma's @updatedAt.
-        column.updatedAt && !column.default && `default=${use("func")}.now()`,
-        column.updatedAt && `onupdate=${use("func")}.now()`,
+        column.updatedAt && !column.default && `default=${need("func")}.now()`,
+        column.updatedAt && `onupdate=${need("func")}.now()`,
       ].filter(Boolean);
       const inline = `    ${field}: Mapped[${hint}${column.nullable ? " | None" : ""}] = mapped_column(${args.join(", ")})`;
       return inline.length <= 88
@@ -175,7 +175,7 @@ export function generateSqlAlchemy(schema: Schema) {
     const extras = table.indexes.map((index) => {
       const name = quote(index.name ?? defaultIndexName(table.name, index));
       const columns = index.columns.map(quote).join(", ");
-      return `        ${use("Index")}(${name}, ${columns}${index.unique ? ", unique=True" : ""}),`;
+      return `        ${need("Index")}(${name}, ${columns}${index.unique ? ", unique=True" : ""}),`;
     });
     return [
       `class ${classes.get(table.name)}(Base):`,
@@ -188,7 +188,7 @@ export function generateSqlAlchemy(schema: Schema) {
 
   const enumLines = schema.enums.map(
     (item) =>
-      `${enums.get(item.name)} = ${use("Enum")}(${[...item.values.map(quote), `name=${quote(item.name)}`].join(", ")})`
+      `${enums.get(item.name)} = ${need("Enum")}(${[...item.values.map(quote), `name=${quote(item.name)}`].join(", ")})`
   );
   const list = (module: string, names: Set<string>) =>
     names.size ? `from ${module} import ${[...names].sort().join(", ")}` : "";

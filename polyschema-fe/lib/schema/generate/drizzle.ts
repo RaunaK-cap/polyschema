@@ -16,7 +16,7 @@ export function generateDrizzle(schema: Schema) {
   const imports = new Set(["pgTable"]);
   let usesSql = false;
   let usesCuid = false;
-  const use = (name: string) => {
+  const need = (name: string) => {
     imports.add(name);
     return name;
   };
@@ -45,7 +45,7 @@ export function generateDrizzle(schema: Schema) {
   function typeOf(column: Column) {
     const { kind, args, name } = column.type;
     const call = (builder: string, options?: string) =>
-      `${use(builder)}(${[quote(column.name), options].filter(Boolean).join(", ")})`;
+      `${need(builder)}(${[quote(column.name), options].filter(Boolean).join(", ")})`;
     const serial = column.default?.kind === "autoincrement";
     switch (kind) {
       case "varchar":
@@ -92,7 +92,7 @@ export function generateDrizzle(schema: Schema) {
   function custom(type: string, data: string) {
     const existing = customs.get(type);
     if (existing) return existing.name;
-    use("customType");
+    need("customType");
     const name = next(`${camel(type)}Type`);
     customs.set(type, {
       name,
@@ -152,7 +152,7 @@ export function generateDrizzle(schema: Schema) {
       if (reference && target) {
         // A table that isn't declared yet needs a return type, or inference loops.
         const annotated = !seen.has(reference.table);
-        if (annotated) use("type AnyPgColumn");
+        if (annotated) need("type AnyPgColumn");
         const actions = [
           reference.onDelete !== "no action" && `onDelete: ${quote(reference.onDelete)}`,
           reference.onUpdate !== "no action" && `onUpdate: ${quote(reference.onUpdate)}`,
@@ -169,16 +169,16 @@ export function generateDrizzle(schema: Schema) {
       columns.map((column) => `t.${own.get(column) ?? camel(column)}`).join(", ");
     const extras = table.indexes.map(
       (index) =>
-        `  ${use(index.unique ? "uniqueIndex" : "index")}(${quote(index.name ?? defaultIndexName(table.name, index))}).on(${list(index.columns)}),`
+        `  ${need(index.unique ? "uniqueIndex" : "index")}(${quote(index.name ?? defaultIndexName(table.name, index))}).on(${list(index.columns)}),`
     );
     if (table.primaryKey.length > 1)
-      extras.unshift(`  ${use("primaryKey")}({ columns: [${list(table.primaryKey)}] }),`);
+      extras.unshift(`  ${need("primaryKey")}({ columns: [${list(table.primaryKey)}] }),`);
     return `export const ${tables.get(table.name)} = pgTable(${quote(table.name)}, {\n${lines.join("\n")}\n}${extras.length ? `, (t) => [\n${extras.join("\n")}\n]` : ""});`;
   });
 
   const enumBlocks = schema.enums.map(
     (item) =>
-      `export const ${enums.get(item.name)} = ${use("pgEnum")}(${quote(item.name)}, [${item.values.map(quote).join(", ")}]);`
+      `export const ${enums.get(item.name)} = ${need("pgEnum")}(${quote(item.name)}, [${item.values.map(quote).join(", ")}]);`
   );
   const header = [
     usesCuid && `import { createId } from "@paralleldrive/cuid2";`,
