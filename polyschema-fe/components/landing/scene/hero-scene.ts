@@ -13,8 +13,8 @@ import {
 } from "three";
 import { butterflyParticles, PALETTES } from "./butterfly";
 import { outlinePoints } from "./outline";
+import { BUTTERFLIES, createFlock } from "./flight";
 import {
-  BUTTERFLIES,
   GLYPHS,
   outlineFragment,
   outlineVertex,
@@ -25,19 +25,9 @@ import {
 /** When the specks have formed the page, in seconds. */
 const BUILT = 1.35;
 const FADE = 0.35;
-const LOOSE_MARKS = 170;
-/** How far a butterfly tilts into its turn, in radians. */
-const MAX_LEAN = 0.62;
-
-/** Each butterfly circles the headline on its own path. Sizes are relative. */
-const FLIGHTS = [
-  { start: 3.75, speed: 0.085, radius: [0.36, 0.33], size: 1.0, flap: 4.6 },
-  { start: 5.55, speed: 0.07, radius: [0.38, 0.32], size: 1.15, flap: 4.0 },
-  { start: 0.35, speed: 0.08, radius: [0.4, 0.34], size: 0.9, flap: 5.2 },
-  { start: 1.45, speed: 0.075, radius: [0.34, 0.36], size: 1.05, flap: 4.4 },
-  { start: 2.55, speed: 0.09, radius: [0.39, 0.33], size: 0.85, flap: 5.6 },
-  { start: 4.7, speed: 0.078, radius: [0.3, 0.38], size: 0.7, flap: 6.2 },
-] as const;
+const LOOSE_MARKS = 120;
+/** The tiles move in steps, so drawing them more often than this looks the same. */
+const FRAME_MS = 1000 / 30;
 
 function glyphAtlas() {
   const size = 32;
@@ -123,8 +113,14 @@ export function startHeroScene({
   still: boolean;
   onBuilt: () => void;
 }) {
-  const renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: "high-performance" });
-  const ratio = Math.min(window.devicePixelRatio, 2);
+  const renderer = new WebGLRenderer({
+    alpha: true,
+    antialias: false,
+    // Flat tiles need no depth buffer, which is as big as the picture itself.
+    depth: false,
+    powerPreference: "low-power",
+  });
+  const ratio = Math.min(window.devicePixelRatio, 1.5);
   renderer.setPixelRatio(ratio);
   host.append(renderer.domElement);
 
@@ -135,6 +131,7 @@ export function startHeroScene({
   const shared = { uIntro: { value: 0 }, uSize: { value: size }, uRatio: { value: ratio } };
   const poses = Array.from({ length: BUTTERFLIES }, () => new Vector4());
   const flaps = new Array<number>(BUTTERFLIES).fill(0);
+  const flock = createFlock();
   const atlas = glyphAtlas();
 
   const tiles = new ShaderMaterial({
@@ -161,7 +158,7 @@ export function startHeroScene({
   const tilePoints = new Points(tileGeometry(), tiles);
   tilePoints.frustumCulled = false;
   scene.add(tilePoints);
-  const outlinePointsMesh = still ? null : new Points(outlineGeometry(root), outline);
+  let outlinePointsMesh = still ? null : new Points(outlineGeometry(root), outline);
   if (outlinePointsMesh) {
     outlinePointsMesh.frustumCulled = false;
     scene.add(outlinePointsMesh);
@@ -174,32 +171,15 @@ export function startHeroScene({
   let last = 0;
   let visible = true;
 
-  function pathAt(index: number, at: number) {
-    const { start, speed, radius } = FLIGHTS[index];
-    const angle = start + at * speed;
-    const drift = at * 0.45 + index * 2.1;
-    return [
-      size.x * (0.5 + radius[0] * Math.cos(angle)) + Math.sin(drift) * 26,
-      size.y * (0.5 + radius[1] * Math.sin(angle)) + Math.cos(drift * 1.3) * 30,
-    ] as const;
-  }
-
-  function fly() {
-    const scale = Math.max(78, Math.min(size.x * 0.115, size.y * 0.21, 190));
-    for (let i = 0; i < BUTTERFLIES; i++) {
-      const [x, y] = pathAt(i, time);
-      const [nextX, nextY] = pathAt(i, time + 1.5);
-      // Lean towards where it is going. Upright wings read as a butterfly best.
-      const across = (nextX - x) / Math.hypot(nextX - x, nextY - y);
-      poses[i].set(x, y, scale * FLIGHTS[i].size, across * MAX_LEAN);
-      const beat = time * FLIGHTS[i].flap * 0.62 + i * 1.7;
-      // Wings rest open for a moment between beats.
-      flaps[i] = (0.5 - 0.5 * Math.cos(beat)) ** 1.5 * 1.1;
-    }
-  }
+  /** Half the wingspan of a normal butterfly, in pixels. */
+  const wingScale = () => Math.max(38, Math.min(size.x * 0.045, size.y * 0.08, 64));
 
   function render() {
-    fly();
+    for (let i = 0; i < BUTTERFLIES; i++) {
+      const { x, y, scale, lean, flap } = flock.pose(i, size.x, size.y, wingScale());
+      poses[i].set(x, y, scale, lean);
+      flaps[i] = flap;
+    }
     shared.uIntro.value = intro;
     tiles.uniforms.uTime.value = time;
     renderer.render(scene, camera);
@@ -213,8 +193,17 @@ export function startHeroScene({
     camera.right = width;
     camera.bottom = height;
     camera.updateProjectionMatrix();
-    tiles.uniforms.uCell.value = width < 640 ? 7 : 9;
-    if (still) render();
+    tiles.uniforms.uCell.value = width < 640 ? 5 : 6;
+    // Resizing wipes the canvas, so redraw it before the browser shows it.
+    render();
+  }
+
+  /** The real headline has taken over, so free its specks. */
+  function dropOutline() {
+    if (!outlinePointsMesh) return;
+    scene.remove(outlinePointsMesh);
+    outlinePointsMesh.geometry.dispose();
+    outlinePointsMesh = null;
   }
 
   function finish() {
@@ -225,16 +214,17 @@ export function startHeroScene({
 
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
+    // Full speed while the page builds, then slower. The slack absorbs timer jitter.
+    if (!outlinePointsMesh && now - last < FRAME_MS - 4) return;
     // A slow frame pauses the motion for a moment and never makes it jump.
-    const delta = Math.min((now - last) / 1000, 1 / 30);
+    const delta = Math.min((now - last) / 1000, 1 / 20);
     last = now;
     time += delta;
     intro += delta;
+    flock.move(delta, size.x, size.y, wingScale());
     if (intro > BUILT) finish();
-    if (outlinePointsMesh?.visible) {
-      outline.uniforms.uFade.value = 1 - Math.max(0, Math.min(1, (intro - BUILT) / FADE));
-      outlinePointsMesh.visible = intro < BUILT + FADE;
-    }
+    outline.uniforms.uFade.value = 1 - Math.max(0, Math.min(1, (intro - BUILT) / FADE));
+    if (intro > BUILT + FADE) dropOutline();
     render();
   }
 
@@ -264,7 +254,7 @@ export function startHeroScene({
     resizer.disconnect();
     watcher.disconnect();
     tilePoints.geometry.dispose();
-    outlinePointsMesh?.geometry.dispose();
+    dropOutline();
     tiles.dispose();
     outline.dispose();
     atlas.dispose();

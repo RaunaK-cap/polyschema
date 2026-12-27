@@ -18,7 +18,7 @@ export const PALETTES: Palette[] = [
 ];
 
 /** Particles across the wingspan. More than the tiles shown, so no gaps open up. */
-const GRID = 72;
+const GRID = 40;
 
 function forewing(ctx: CanvasRenderingContext2D) {
   ctx.beginPath();
@@ -70,7 +70,7 @@ function drawWing(ctx: CanvasRenderingContext2D, palette: Palette, path: () => v
   }
   ctx.globalAlpha = 1;
   path();
-  ctx.lineWidth = 0.15;
+  ctx.lineWidth = 0.2;
   ctx.stroke();
   ctx.restore();
 }
@@ -100,7 +100,7 @@ function draw(palette: Palette) {
       ctx.fill();
     }
     ctx.strokeStyle = palette.edge;
-    ctx.lineWidth = 0.045;
+    ctx.lineWidth = 0.07;
     ctx.beginPath();
     ctx.moveTo(0.02, -0.26);
     ctx.quadraticCurveTo(0.06, -0.6, 0.24, -0.84);

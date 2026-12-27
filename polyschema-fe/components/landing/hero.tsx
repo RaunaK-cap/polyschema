@@ -17,7 +17,7 @@ export function Hero() {
           <Logo />
           Polyschema
         </span>
-        <nav className="flex items-center gap-1 rounded-lg border border-foreground/10 bg-white/60 p-1 text-base shadow-sm backdrop-blur-md">
+        <nav className="flex items-center gap-1 rounded-lg border border-foreground/10 bg-white/85 p-1 text-base shadow-sm">
           <a href="#features" className="rounded-md px-3 py-1.5 hover:bg-foreground/5">
             Features
           </a>

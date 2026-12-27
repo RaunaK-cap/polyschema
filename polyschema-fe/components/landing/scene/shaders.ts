@@ -1,4 +1,5 @@
-export const BUTTERFLIES = 6;
+import { BUTTERFLIES } from "./flight";
+
 /** Characters in the atlas, from light to heavy. The first five suit thin edges. */
 export const GLYPHS = "'.:-o;t%XS#8@$&0";
 

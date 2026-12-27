@@ -20,6 +20,7 @@
   animation: hero-reveal 400ms 5s ease-out forwards;
 }
 [data-built] .hero-reveal {
+  animation: none;
   opacity: 1;
 }
 @keyframes hero-reveal {

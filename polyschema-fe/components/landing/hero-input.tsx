@@ -41,7 +41,7 @@ export function HeroInput() {
         event.preventDefault();
         open(text);
       }}
-      className="w-full max-w-2xl rounded-xl border border-foreground/12 bg-white/35 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_40px_-16px_rgb(0_0_0/0.18)] backdrop-blur-md transition-colors focus-within:border-foreground/30"
+      className="w-full max-w-2xl rounded-xl border border-foreground/12 bg-white/75 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_40px_-16px_rgb(0_0_0/0.18)] transition-colors focus-within:border-foreground/30"
     >
       <input
         ref={fileRef}
