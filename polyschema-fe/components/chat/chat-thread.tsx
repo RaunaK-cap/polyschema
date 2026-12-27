@@ -97,14 +97,9 @@ function UserMessage({ message }: { message: ChatMessage }) {
   return (
     <Message align="end">
       <MessageContent>
-        <Bubble align="end">
-          <BubbleContent className="dither-surface p-0">
-            <div
-              tabIndex={0}
-              className="max-h-40 scrollbar-none overflow-y-auto px-3 py-2 text-sm whitespace-pre-wrap outline-none"
-            >
-              {messageText(message)}
-            </div>
+        <Bubble align="end" className="max-w-full">
+          <BubbleContent className="dither-surface text-sm whitespace-pre-wrap">
+            {messageText(message)}
           </BubbleContent>
         </Bubble>
       </MessageContent>
