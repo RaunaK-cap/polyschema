@@ -11,8 +11,9 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { butterflyParticles, PALETTES } from "./butterfly";
+import { butterflyParticles, GRID, PALETTES } from "./butterfly";
 import { outlinePoints } from "./outline";
+import type { Speck } from "./page-snapshot";
 import { BUTTERFLIES, createFlock } from "./flight";
 import {
   GLYPHS,
@@ -97,6 +98,11 @@ function outlineGeometry(root: HTMLElement) {
   );
   return geometry;
 }
+
+let currentSpecks: (() => Speck[]) | null = null;
+
+/** Where the butterflies' tiles are right now, or nothing if they aren't on screen. */
+export const butterflySpecks = () => currentSpecks?.() ?? [];
 
 /**
  * Runs the hero background. `onBuilt` fires when the specks have formed the page,
@@ -186,6 +192,30 @@ export function startHeroScene({
     renderer.render(scene, camera);
   }
 
+  /** The same sums as the vertex shader, for the page transition. */
+  function specks(): Speck[] {
+    if (!visible) return [];
+    const box = root.getBoundingClientRect();
+    const { position, aColor, aIndex } = tilePoints.geometry.attributes;
+    const result: Speck[] = [];
+    for (let i = 0; i < position.count; i++) {
+      const owner = aIndex.getX(i);
+      if (owner < 0 || position.getZ(i) < 0.45) continue;
+      const { x, y, z: scale, w: lean } = poses[owner];
+      const across = position.getX(i) * Math.cos(flaps[owner]);
+      const down = position.getY(i) - Math.abs(position.getX(i)) * Math.sin(flaps[owner]) * 0.16;
+      result.push({
+        x: box.left + x + (Math.cos(lean) * across - Math.sin(lean) * down) * scale,
+        y: box.top + y + (Math.sin(lean) * across + Math.cos(lean) * down) * scale,
+        r: aColor.getX(i),
+        g: aColor.getY(i),
+        b: aColor.getZ(i),
+        size: (scale * 2) / GRID,
+      });
+    }
+    return result;
+  }
+
   function resize() {
     const { clientWidth: width, clientHeight: height } = root;
     if (!width || !height) return;
@@ -248,8 +278,10 @@ export function startHeroScene({
   watcher.observe(root);
   if (still) finish();
   play();
+  currentSpecks = specks;
 
   return () => {
+    if (currentSpecks === specks) currentSpecks = null;
     cancelAnimationFrame(frame);
     resizer.disconnect();
     watcher.disconnect();

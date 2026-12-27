@@ -146,3 +146,48 @@ export const outlineFragment = /* glsl */ `
     gl_FragColor = vec4(vec3(0.09), vShade * uFade);
   }
 `;
+
+/** Breaks one page into specks and gathers them into the next. */
+export const transitionVertex = /* glsl */ `
+  uniform float uOut;
+  uniform float uIn;
+  uniform float uTime;
+  uniform vec2 uSize;
+  uniform float uRatio;
+  // Each place holds x, y and the speck's size.
+  attribute vec3 aTo;
+  attribute vec3 aFromColor;
+  attribute vec3 aToColor;
+  attribute vec3 aScatter;
+  varying vec3 vColor;
+
+  /** Moves along a slight curve, so the specks swirl. */
+  vec2 swirl(vec2 from, vec2 to, float t) {
+    vec2 path = to - from;
+    float side = aScatter.x > 0.5 ? 1.0 : -1.0;
+    return from + path * t + vec2(-path.y, path.x) * 0.2 * sin(t * 3.14159) * side;
+  }
+
+  void main() {
+    // Specks leave and arrive at slightly different moments.
+    float away = smoothstep(0.0, 1.0, clamp((uOut - aScatter.z * 0.3) / 0.7, 0.0, 1.0));
+    float home = 1.0 - pow(1.0 - clamp((uIn - aScatter.z * 0.3) / 0.7, 0.0, 1.0), 4.0);
+
+    vec2 loose = aScatter.xy * uSize
+      + 14.0 * vec2(sin(uTime * 1.7 + aScatter.y * 40.0), cos(uTime * 1.4 + aScatter.x * 40.0));
+    vec2 place = swirl(swirl(position.xy, loose, away), aTo.xy, home);
+
+    vColor = mix(aFromColor, aToColor, home);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(place, 0.0, 1.0);
+    gl_PointSize = mix(mix(position.z, 1.8, away), aTo.z, home) * uRatio;
+  }
+`;
+
+export const transitionFragment = /* glsl */ `
+  precision mediump float;
+  varying vec3 vColor;
+
+  void main() {
+    gl_FragColor = vec4(vColor, 0.95);
+  }
+`;

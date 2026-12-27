@@ -53,6 +53,8 @@ export function Workspace() {
 
   return (
     <SidebarProvider
+      // The page transition waits for this before it draws the page.
+      data-workspace={busy ? "busy" : `${messages.length} messages`}
       className="h-svh"
       style={{ "--sidebar-width": "19rem" } as React.CSSProperties}
     >

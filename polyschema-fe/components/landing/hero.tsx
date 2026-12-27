@@ -1,6 +1,6 @@
 import "./landing.css";
-import Link from "next/link";
 import { Logo } from "@/components/workspace/logo";
+import { CanvasLink } from "./canvas-link";
 import { HeroBackground } from "./hero-background";
 import { HeroInput } from "./hero-input";
 
@@ -21,13 +21,11 @@ export function Hero() {
           <a href="#features" className="text-foreground/70 transition-colors hover:text-foreground">
             Features
           </a>
-          <Link href="/canvas" className="text-foreground/70 transition-colors hover:text-foreground">
-            Open canvas
-          </Link>
+          <CanvasLink className="text-foreground/70 transition-colors hover:text-foreground" />
         </nav>
       </header>
       <div className="relative flex flex-1 flex-col items-center justify-center px-5 pb-24 text-center">
-        <h1 className="hero-reveal text-[clamp(2.75rem,7.2vw,5.5rem)] leading-[1.02] font-light tracking-[-0.055em]">
+        <h1 className="hero-reveal text-[clamp(3.75rem,9vw,7.25rem)] leading-[1.02] font-light tracking-[-0.055em]">
           <span data-particle-text className="block whitespace-nowrap">
             one schema.
           </span>

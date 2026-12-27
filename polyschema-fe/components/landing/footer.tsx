@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Logo } from "@/components/workspace/logo";
+import { CanvasLink } from "./canvas-link";
 
 export function Footer() {
   return (
@@ -13,9 +13,7 @@ export function Footer() {
         <a href="#features" className="hover:text-foreground">
           Features
         </a>
-        <Link href="/canvas" className="hover:text-foreground">
-          Open canvas
-        </Link>
+        <CanvasLink className="hover:text-foreground" />
       </nav>
     </footer>
   );
