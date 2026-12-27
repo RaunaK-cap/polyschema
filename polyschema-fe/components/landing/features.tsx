@@ -1,104 +1,91 @@
-import { CodeBlock, CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block";
-import { highlightCode } from "@/lib/highlighter";
-import { convert } from "@/lib/schema/convert";
-import type { TargetId } from "@/lib/schema/types";
+import type { ComponentType } from "react";
+import {
+  ClipboardPasteIcon,
+  CopyIcon,
+  LayersIcon,
+  MessageCircleIcon,
+  TriangleAlertIcon,
+  WorkflowIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { ChatArt, ChecksArt, ChipArt, FilesArt, RelationsArt, TowerArt } from "./feature-art";
 
-const SOURCE = `CREATE TABLE posts (
-  id serial PRIMARY KEY,
-  title varchar(200) NOT NULL,
-  body text,
-  published boolean NOT NULL
-);`;
-
-/** Cuts the imports and setup, leaving the table itself. */
-const START: Record<TargetId, string> = {
-  prisma: "model ",
-  drizzle: "export const ",
-  sqlalchemy: "class Posts",
-};
-
-const FEATURES = [
-  {
-    title: "See how it connects",
-    text: "Every table and relation is drawn on an endless canvas you can pan, zoom and rearrange.",
-  },
-  {
-    title: "Know what will break",
-    text: "Missing indexes, unsupported types and migration steps are listed next to the code they affect.",
-  },
-  {
-    title: "Ask about one card",
-    text: "Pick a table or an ORM on the canvas and ask about its problems, relations or columns.",
-  },
-  {
-    title: "Take the code with you",
-    text: "Copy any version, or export it as a file that's ready for your project.",
-  },
+const FEATURES: { title: string; text: string; Icon: LucideIcon; Art: ComponentType }[] = [
+  { title: "Three ORMs at Once", text: "Prisma, Drizzle and SQLAlchemy.", Icon: LayersIcon, Art: TowerArt },
+  { title: "Reads What You Paste", text: "Postgres SQL or a Prisma schema.", Icon: ClipboardPasteIcon, Art: ChipArt },
+  { title: "Ready to Copy", text: "Copy the code or export the file.", Icon: CopyIcon, Art: FilesArt },
+  { title: "Ask About Any Card", text: "Chat about one table or one ORM.", Icon: MessageCircleIcon, Art: ChatArt },
+  { title: "Relations Drawn for You", text: "See how your tables connect.", Icon: WorkflowIcon, Art: RelationsArt },
+  { title: "Problems Flagged Early", text: "Missing indexes, unsupported types.", Icon: TriangleAlertIcon, Art: ChecksArt },
 ];
 
-async function Sample({
-  label,
-  code,
-  language,
-}: {
-  label: string;
-  code: string;
-  language: string;
-}) {
-  // The same code always gives the same colours, so highlight it once.
-  "use cache";
-  const lines = (await highlightCode(code, language)) ?? code.split("\n");
+function FeatureIcon({ Icon }: { Icon: LucideIcon }) {
   return (
-    <figure className="flex min-w-0 flex-col gap-2.5">
-      <figcaption className="text-lg font-medium">{label}</figcaption>
-      <CodeBlock className="flex-1 rounded-xl bg-background text-base">
-        <CodeBlockContent aria-label={`${label} code`} className="p-4 text-[0.8125rem]">
-          {lines.map((line, index) => (
-            <CodeBlockLine key={index}>{line}</CodeBlockLine>
-          ))}
-        </CodeBlockContent>
-      </CodeBlock>
-    </figure>
+    <div className="flex items-center">
+      <span className="relative flex size-12 shrink-0 items-center justify-center">
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className="absolute inset-0">
+          <path
+            d="M3 3h.01M45 3h.01M3 45h.01M45 45h.01"
+            stroke="var(--border)"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="24" r="20" stroke="var(--border)" />
+          {/* Two short arcs, which turn when the feature is hovered. */}
+          <circle
+            cx="24"
+            cy="24"
+            r="16.5"
+            stroke="var(--primary)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeDasharray="13 38.84"
+            className="origin-center -rotate-60 transition-transform duration-700 ease-out group-hover:rotate-120 motion-reduce:transition-none"
+          />
+        </svg>
+        <Icon className="size-4.5" strokeWidth={1.6} aria-hidden="true" />
+      </span>
+      <span aria-hidden="true" className="h-px flex-1 bg-linear-to-r from-border to-transparent" />
+    </div>
   );
 }
 
+const CORNERS = [
+  "-top-px -left-px border-t border-l",
+  "-top-px -right-px border-t border-r",
+  "-bottom-px -left-px border-b border-l",
+  "-right-px -bottom-px border-r border-b",
+];
+
 export function Features() {
-  // Real converter output, so this page can't promise something the app doesn't do.
-  const { outputs } = convert(SOURCE, "sql");
   return (
-    <section
-      id="features"
-      className="flex min-h-svh scroll-mt-0 flex-col justify-center gap-14 border-t bg-sidebar px-6 py-24"
-    >
-      <div className="mx-auto w-full max-w-6xl">
-        <h2 className="max-w-2xl font-display text-[clamp(2.25rem,4.6vw,3.75rem)] leading-none font-medium tracking-[-0.02em] text-balance">
-          paste it once. read it everywhere.
-        </h2>
-        <p className="mt-4 max-w-lg text-[1.1875rem] leading-relaxed text-foreground/65">
-          This is one SQL table, converted by the same code the canvas uses.
-        </p>
-      </div>
-      <div className="mx-auto grid w-full max-w-6xl gap-5 lg:grid-cols-2">
-        <Sample label="Your SQL" code={SOURCE} language="sql" />
-        {outputs.map((output) => (
-          <Sample
-            key={output.target}
-            label={output.label}
-            code={output.code.slice(output.code.indexOf(START[output.target])).trim()}
-            language={output.language}
+    <section id="features" className="features-grid border-t px-4 py-24 sm:px-6">
+      <h2 className="mx-auto mb-12 max-w-2xl text-center font-display text-[clamp(2.25rem,4.6vw,3.75rem)] leading-none font-medium tracking-[-0.02em] text-balance">
+        paste it once. read it everywhere.
+      </h2>
+      <div className="relative mx-auto max-w-6xl border bg-white p-3 sm:p-5">
+        {CORNERS.map((corner) => (
+          <span
+            key={corner}
+            aria-hidden="true"
+            className={`absolute size-2.5 border-foreground/70 ${corner}`}
           />
         ))}
+        <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map(({ title, text, Icon, Art }) => (
+            <li key={title} className="group flex flex-col">
+              <div className="px-2 py-4">
+                <Art />
+              </div>
+              <div className="mt-auto rounded-2xl border bg-white p-6 transition-colors group-hover:border-foreground/20">
+                <FeatureIcon Icon={Icon} />
+                <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
+                <p className="mt-1.5 text-base text-foreground/60">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
-      <dl className="mx-auto grid w-full max-w-6xl gap-x-8 gap-y-8 border-t pt-10 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map((feature) => (
-          <div key={feature.title}>
-            <dt className="text-lg font-medium">{feature.title}</dt>
-            <dd className="mt-1.5 text-[1.0625rem] leading-relaxed text-foreground/65">
-              {feature.text}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
