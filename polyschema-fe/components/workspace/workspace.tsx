@@ -6,6 +6,7 @@ import { SchemaCanvas } from "@/components/canvas/schema-canvas";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { ReferenceProvider } from "@/components/chat/reference";
 import { DitherButton } from "@/components/dither-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import {
   chatTransport,
@@ -71,23 +72,26 @@ export function Workspace() {
         <SidebarTrigger className="absolute top-2.5 left-2.5 z-10 bg-background">
           <DotPanelIcon />
         </SidebarTrigger>
-        {conversion && (
-          <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-2">
-            <DitherButton
-              quiet
-              arrow={false}
-              disabled={busy}
-              onClick={() => {
-                setMessages([]);
-                setReference(null);
-                clearError();
-              }}
-            >
-              Start over
-            </DitherButton>
-            <ExportMenu outputs={conversion.data.outputs} />
-          </div>
-        )}
+        <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-2">
+          <ThemeToggle className="bg-background" />
+          {conversion && (
+            <>
+              <DitherButton
+                quiet
+                arrow={false}
+                disabled={busy}
+                onClick={() => {
+                  setMessages([]);
+                  setReference(null);
+                  clearError();
+                }}
+              >
+                Start over
+              </DitherButton>
+              <ExportMenu outputs={conversion.data.outputs} />
+            </>
+          )}
+        </div>
         <main className="min-h-0 flex-1">
           {/* A new schema remounts the canvas, so it lays out and fits again. */}
           <ReferenceProvider value={references}>

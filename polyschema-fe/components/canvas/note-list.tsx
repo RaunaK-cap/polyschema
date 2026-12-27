@@ -7,9 +7,9 @@ const LEVELS: Record<
   NoteLevel,
   { label: string; icon: typeof CircleCheckIcon; className: string }
 > = {
-  good: { label: "Good", icon: CircleCheckIcon, className: "text-emerald-600" },
-  warning: { label: "Watch out", icon: TriangleAlertIcon, className: "text-amber-600" },
-  manual: { label: "Fix by hand", icon: WrenchIcon, className: "text-red-600" },
+  good: { label: "Good", icon: CircleCheckIcon, className: "text-emerald-600 dark:text-emerald-400" },
+  warning: { label: "Watch out", icon: TriangleAlertIcon, className: "text-amber-600 dark:text-amber-400" },
+  manual: { label: "Fix by hand", icon: WrenchIcon, className: "text-red-600 dark:text-red-400" },
 };
 
 export function LevelIcon({ level, className }: { level: NoteLevel; className?: string }) {

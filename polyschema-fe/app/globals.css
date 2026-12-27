@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-theme="dark"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -57,6 +57,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -100,17 +101,31 @@
   --dh-well: var(--muted);
   --dh-raised: var(--card);
   --dh-edge: var(--border);
+
+  /* The landing page's paper, and the line drawings on it. */
+  --paper: #fbfbfb;
+  --paper-line: rgb(0 0 0 / 0.025);
+  --haze: #f6f6f6;
+  --art-ink: #26272b;
+  --art-line: #dfe1e6;
+  --art-faint: #b9bdc6;
+  --art-surface: #fff;
+  --art-panel: #fafbfc;
+  --art-side: #f1f2f5;
+  --art-tint: #eef3ff;
+  --art-blue: #2563ff;
 }
 
-.dark {
+[data-theme="dark"] {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: #2f6bff;
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -134,6 +149,18 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  --paper: #0f1012;
+  --paper-line: rgb(255 255 255 / 0.02);
+  --haze: #0f1012;
+  --art-ink: #e4e5e9;
+  --art-line: #34373e;
+  --art-faint: #747986;
+  --art-surface: #16171b;
+  --art-panel: #1b1d22;
+  --art-side: #202329;
+  --art-tint: #15213f;
+  --art-blue: #7da3ff;
 }
 
 @layer base {
@@ -154,4 +181,11 @@
 .react-flow__controls-button {
   width: 1.625rem;
   height: 1.625rem;
+}
+/* The page sets the colours behind the canvas. Its lines need more contrast in the dark. */
+.react-flow {
+  --xy-background-color: transparent;
+}
+[data-theme="dark"] .react-flow {
+  --xy-edge-stroke: #6a6e79;
 }

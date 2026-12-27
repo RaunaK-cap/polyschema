@@ -122,6 +122,15 @@ export type Particle = {
   color: [number, number, number];
 };
 
+/** On a dark page the darkest colours would vanish, so this brightens only those. */
+export function forTheme([r, g, b]: Particle["color"], dark: boolean): Particle["color"] {
+  if (!dark) return [r, g, b];
+  const light = 0.299 * r + 0.587 * g + 0.114 * b;
+  const share = Math.max(0, Math.min(1, (light - 0.08) / 0.27));
+  const boost = 2.8 - 1.8 * share;
+  return [Math.min(1, r * boost), Math.min(1, g * boost), Math.min(1, b * boost)];
+}
+
 export function butterflyParticles(palette: Palette): Particle[] {
   const pixels = draw(palette);
   const solid = (x: number, y: number) =>

@@ -8,7 +8,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { butterflySpecks } from "./hero-scene";
-import { snapshotPage, type Speck } from "./page-snapshot";
+import { paperColor, snapshotPage, type Speck } from "./page-snapshot";
 import { transitionFragment, transitionVertex } from "./shaders";
 
 const MAX_SPECKS = 14000;
@@ -56,10 +56,10 @@ export function playTransition(navigate: () => void) {
   const renderer = new WebGLRenderer({ antialias: false, depth: false });
   renderer.setPixelRatio(ratio);
   renderer.setSize(width, height);
-  renderer.setClearColor("#fbfbfb");
+  renderer.setClearColor(paperColor());
 
   const old = [...butterflySpecks(), ...snapshotPage(MAX_SPECKS - 3000)];
-  if (old.length === 0) old.push({ x: width / 2, y: height / 2, r: 0, g: 0, b: 0, size: 1 });
+  if (old.length === 0) old.push({ x: width / 2, y: height / 2, r: 0.5, g: 0.5, b: 0.5, size: 1 });
   const geometry = new BufferGeometry();
   const from = speckAttributes(old, MAX_SPECKS);
   const scatter = Float32Array.from({ length: MAX_SPECKS * 3 }, Math.random);
@@ -93,7 +93,7 @@ export function playTransition(navigate: () => void) {
   const cover = document.createElement("div");
   cover.dataset.pageTransition = "";
   cover.setAttribute("aria-hidden", "true");
-  cover.style.cssText = `position:fixed;inset:0;z-index:100;background:#fbfbfb;transition:opacity ${FADE_MS}ms ease-out`;
+  cover.style.cssText = `position:fixed;inset:0;z-index:100;background:var(--paper);transition:opacity ${FADE_MS}ms ease-out`;
   cover.append(renderer.domElement);
   renderer.render(scene, camera);
   document.body.append(cover);

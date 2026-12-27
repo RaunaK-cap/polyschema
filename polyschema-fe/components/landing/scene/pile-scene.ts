@@ -1,4 +1,5 @@
-import { butterflyParticles, GRID, PALETTES, type Palette } from "./butterfly";
+import { isDark, onThemeChange } from "@/lib/theme";
+import { butterflyParticles, forTheme, GRID, PALETTES, type Palette } from "./butterfly";
 import { createPile } from "./pile";
 import { GLYPHS } from "./shaders";
 
@@ -15,7 +16,7 @@ function newLayer(width: number, height: number) {
 }
 
 /** Draws one butterfly out of character tiles, plus its flat grey shadow. */
-function sprite(palette: Palette) {
+function sprite(palette: Palette, dark: boolean) {
   const { canvas, ctx } = newLayer(SPRITE, SPRITE);
   ctx.font = `600 ${TILE * 0.85}px ui-monospace, monospace`;
   ctx.textAlign = "center";
@@ -24,7 +25,7 @@ function sprite(palette: Palette) {
     const seed = Math.random();
     const left = ((x + 1) / 2) * SPRITE;
     const top = ((y + 1) / 2) * SPRITE;
-    const [r, g, b] = color.map((channel) => Math.min(255, channel * (0.9 + seed * 0.2) * 255));
+    const [r, g, b] = forTheme(color, dark).map((channel) => Math.min(255, channel * (0.9 + seed * 0.2) * 255));
     const solid = depth >= 0.3 + seed * 0.35;
     ctx.fillStyle = `rgb(${r} ${g} ${b})`;
     if (solid) {
@@ -40,7 +41,7 @@ function sprite(palette: Palette) {
   const shadow = newLayer(SPRITE, SPRITE);
   shadow.ctx.drawImage(canvas, 0, 0);
   shadow.ctx.globalCompositeOperation = "source-in";
-  shadow.ctx.fillStyle = "rgb(20 20 30 / 0.13)";
+  shadow.ctx.fillStyle = dark ? "rgb(0 0 0 / 0.4)" : "rgb(20 20 30 / 0.13)";
   shadow.ctx.fillRect(0, 0, SPRITE, SPRITE);
   return { wings: canvas, shadow: shadow.canvas };
 }
@@ -49,7 +50,8 @@ function sprite(palette: Palette) {
 export function startPileScene(root: HTMLElement, canvas: HTMLCanvasElement, still: boolean) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
-  const sprites = PALETTES.map(sprite);
+  const drawSprites = () => PALETTES.map((palette) => sprite(palette, isDark()));
+  let sprites = drawSprites();
   const ratio = Math.min(devicePixelRatio, 1.5);
   let width = root.clientWidth;
   let height = root.clientHeight;
@@ -118,6 +120,10 @@ export function startPileScene(root: HTMLElement, canvas: HTMLCanvasElement, sti
     if (pile.startle(event.clientX - box.left, event.clientY - box.top)) wake();
   }
 
+  const stopTheme = onThemeChange(() => {
+    sprites = drawSprites();
+    draw();
+  });
   const resizer = new ResizeObserver(resize);
   resizer.observe(root);
   // They start to fall when the footer comes into view, and stop when it leaves.
@@ -135,6 +141,7 @@ export function startPileScene(root: HTMLElement, canvas: HTMLCanvasElement, sti
 
   return () => {
     rest();
+    stopTheme();
     resizer.disconnect();
     watcher.disconnect();
     root.removeEventListener("pointermove", onPointer);

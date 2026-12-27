@@ -50,7 +50,6 @@ export function SchemaCanvas({
         // Otherwise a selected table lifts its lines over the text of other tables.
         elevateNodesOnSelect={false}
         deleteKeyCode={null}
-        forceColorMode="light"
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={20} size={1.2} />

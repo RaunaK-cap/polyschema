@@ -18,7 +18,7 @@ export function HeroInput() {
         // Next.js keeps this page around, so a sent schema would still be here on return.
         void openCanvas(() => setText(""));
       }}
-      className="flex w-full max-w-2xl items-end gap-2 rounded-xl border border-foreground/12 bg-white/75 p-2 text-left text-base shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_40px_-16px_rgb(0_0_0/0.18)] transition-colors focus-within:border-foreground/30"
+      className="flex w-full max-w-2xl items-end gap-2 rounded-xl border border-foreground/12 bg-card/75 p-2 text-left text-base shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_40px_-16px_rgb(0_0_0/0.18)] transition-colors focus-within:border-foreground/30"
     >
       <textarea
         value={text}

@@ -30,6 +30,7 @@ export const tileVertex = /* glsl */ `
   ${ARRIVE}
   uniform float uTime;
   uniform float uMark;
+  uniform float uDark;
   uniform vec4 uPose[${BUTTERFLIES}];
   uniform float uFlap[${BUTTERFLIES}];
   attribute vec3 aColor;
@@ -77,7 +78,10 @@ export const tileVertex = /* glsl */ `
 
     float t = arrival(aScatter.z * 0.4);
     vSettled = smoothstep(0.9, 1.0, t);
-    vColor = aColor * (0.9 + seed * 0.2);
+    // The same sums as forTheme(): brighten dark colours on a dark page.
+    float share = clamp((dot(aColor, vec3(0.299, 0.587, 0.114)) - 0.08) / 0.27, 0.0, 1.0);
+    vec3 lit = min(aColor * (2.8 - 1.8 * share), 1.0);
+    vColor = mix(aColor, lit, uDark) * (0.9 + seed * 0.2);
 
     vec2 place = travel(aScatter.xy, target, t);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(place, 0.0, 1.0);
@@ -140,10 +144,11 @@ export const outlineVertex = /* glsl */ `
 export const outlineFragment = /* glsl */ `
   precision mediump float;
   uniform float uFade;
+  uniform float uInk;
   varying float vShade;
 
   void main() {
-    gl_FragColor = vec4(vec3(0.09), vShade * uFade);
+    gl_FragColor = vec4(vec3(uInk), vShade * uFade);
   }
 `;
 

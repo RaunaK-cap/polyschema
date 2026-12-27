@@ -5,9 +5,12 @@ type Box = { left: number; top: number; right: number; bottom: number };
 
 /** Screen pixels per speck. */
 const STEP = 2;
-/** How far from white a pixel must be to earn a speck, out of 255. */
-const VISIBLE = 14;
+/** How far from the paper a pixel must be to earn a speck, out of 255. */
+const VISIBLE = 18;
 const SKIP = "svg, canvas:not([data-snapshot]), script, style, noscript, nextjs-portal, [data-page-transition]";
+
+export const paperColor = () =>
+  getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
 
 const overlap = (a: Box, b: Box): Box => ({
   left: Math.max(a.left, b.left),
@@ -120,15 +123,21 @@ export function snapshotPage(limit: number): Speck[] {
   canvas.height = Math.ceil(innerHeight / STEP);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return [];
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = paperColor();
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const paper = ctx.getImageData(0, 0, 1, 1).data;
   ctx.scale(1 / STEP, 1 / STEP);
   paintPage(ctx);
 
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const inked: number[] = [];
   for (let i = 0; i < data.length; i += 4)
-    if (Math.min(data[i], data[i + 1], data[i + 2]) < 255 - VISIBLE) inked.push(i);
+    if (
+      Math.abs(data[i] - paper[0]) > VISIBLE ||
+      Math.abs(data[i + 1] - paper[1]) > VISIBLE ||
+      Math.abs(data[i + 2] - paper[2]) > VISIBLE
+    )
+      inked.push(i);
 
   const count = Math.min(limit, inked.length);
   // Fewer specks than pixels: make each one bigger, so the page keeps its weight.

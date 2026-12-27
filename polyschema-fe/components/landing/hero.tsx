@@ -1,4 +1,5 @@
 import { Logo } from "@/components/workspace/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CanvasLink } from "./canvas-link";
 import { HeroBackground } from "./hero-background";
 import { HeroInput } from "./hero-input";
@@ -20,6 +21,7 @@ export function Hero() {
           <a href="#features" className="text-foreground/70 transition-colors hover:text-foreground">
             Features
           </a>
+          <ThemeToggle className="-mx-2 text-foreground/70" />
           <CanvasLink className="text-foreground/70 transition-colors hover:text-foreground" />
         </nav>
       </header>

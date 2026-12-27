@@ -1,17 +1,17 @@
 /* Faint paper lines, like a scan. They run behind the whole page. */
 .paper {
-  background-color: #fbfbfb;
+  background-color: var(--paper);
   background-image:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.028) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.022) 0 1px, transparent 1px 45px);
+    repeating-linear-gradient(90deg, var(--paper-line) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(0deg, var(--paper-line) 0 1px, transparent 1px 45px);
 }
 /* Softens the butterflies behind the headline so the text stays easy to read. */
 .hero-haze {
   background: radial-gradient(
     ellipse 46% 40% at 50% 50%,
-    rgb(246 246 246 / 0.94) 0%,
-    rgb(246 246 246 / 0.8) 42%,
-    rgb(246 246 246 / 0) 100%
+    color-mix(in srgb, var(--haze) 94%, transparent) 0%,
+    color-mix(in srgb, var(--haze) 80%, transparent) 42%,
+    transparent 100%
   );
 }
 /* Hidden until the specks have drawn it. Shows by itself if the scene never loads. */
@@ -38,9 +38,9 @@
   .hero-haze {
     background: radial-gradient(
       ellipse 90% 34% at 50% 50%,
-      rgb(246 246 246 / 0.95) 0%,
-      rgb(246 246 246 / 0.82) 50%,
-      rgb(246 246 246 / 0) 100%
+      color-mix(in srgb, var(--haze) 95%, transparent) 0%,
+      color-mix(in srgb, var(--haze) 82%, transparent) 50%,
+      transparent 100%
     );
   }
 }

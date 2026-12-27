@@ -47,7 +47,7 @@ const TableCard = memo(function TableCard({ data }: NodeProps<TableNode>) {
               className="opacity-0"
             />
             {isKey ? (
-              <KeyRoundIcon aria-label="Primary key" className="size-3 shrink-0 text-amber-600" />
+              <KeyRoundIcon aria-label="Primary key" className="size-3 shrink-0 text-amber-600 dark:text-amber-400" />
             ) : column.references ? (
               <LinkIcon aria-label="Foreign key" className="size-3 shrink-0 text-primary" />
             ) : (

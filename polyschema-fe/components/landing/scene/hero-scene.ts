@@ -11,7 +11,8 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { butterflyParticles, GRID, PALETTES } from "./butterfly";
+import { isDark, onThemeChange } from "@/lib/theme";
+import { butterflyParticles, forTheme, GRID, PALETTES } from "./butterfly";
 import { outlinePoints } from "./outline";
 import type { Speck } from "./page-snapshot";
 import { BUTTERFLIES, createFlock } from "./flight";
@@ -146,6 +147,7 @@ export function startHeroScene({
       ...shared,
       uTime: { value: 0 },
       uMark: { value: 6 },
+      uDark: { value: 0 },
       uAtlas: { value: atlas },
       uPose: { value: poses },
       uFlap: { value: flaps },
@@ -156,7 +158,7 @@ export function startHeroScene({
     depthTest: false,
   });
   const outline = new ShaderMaterial({
-    uniforms: { ...shared, uFade: { value: 1 } },
+    uniforms: { ...shared, uFade: { value: 1 }, uInk: { value: 0 } },
     vertexShader: outlineVertex,
     fragmentShader: outlineFragment,
     transparent: true,
@@ -204,12 +206,13 @@ export function startHeroScene({
       const { x, y, z: scale, w: lean } = poses[owner];
       const across = position.getX(i) * Math.cos(flaps[owner]);
       const down = position.getY(i) - Math.abs(position.getX(i)) * Math.sin(flaps[owner]) * 0.16;
+      const [r, g, b] = forTheme([aColor.getX(i), aColor.getY(i), aColor.getZ(i)], isDark());
       result.push({
         x: box.left + x + (Math.cos(lean) * across - Math.sin(lean) * down) * scale,
         y: box.top + y + (Math.sin(lean) * across + Math.cos(lean) * down) * scale,
-        r: aColor.getX(i),
-        g: aColor.getY(i),
-        b: aColor.getZ(i),
+        r,
+        g,
+        b,
         size: (scale * 2) / GRID,
       });
     }
@@ -265,6 +268,15 @@ export function startHeroScene({
     frame = requestAnimationFrame(tick);
   }
 
+  function applyTheme() {
+    const dark = isDark();
+    tiles.uniforms.uDark.value = dark ? 1 : 0;
+    outline.uniforms.uInk.value = dark ? 0.95 : 0.09;
+    if (still) render();
+  }
+  applyTheme();
+  const stopTheme = onThemeChange(applyTheme);
+
   const resizer = new ResizeObserver(resize);
   resizer.observe(root);
   resize();
@@ -283,6 +295,7 @@ export function startHeroScene({
   return () => {
     if (currentSpecks === specks) currentSpecks = null;
     cancelAnimationFrame(frame);
+    stopTheme();
     resizer.disconnect();
     watcher.disconnect();
     tilePoints.geometry.dispose();

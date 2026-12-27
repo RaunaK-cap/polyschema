@@ -14,11 +14,11 @@ import {
 } from "lucide-react";
 import { gear, iso, lieFlat, line, plate } from "./isometric";
 
-const INK = "#26272b";
-const LINE = "#dfe1e6";
-const FAINT = "#b9bdc6";
-const BLUE = "#2563ff";
-const TINT = "#eef3ff";
+const INK = "var(--art-ink)";
+const LINE = "var(--art-line)";
+const FAINT = "var(--art-faint)";
+const BLUE = "var(--art-blue)";
+const TINT = "var(--art-tint)";
 
 function Art({ children }: { children: ReactNode }) {
   return (
@@ -53,7 +53,7 @@ function Slab({
   const top = plate(x, y, z + height, half);
   const bottom = plate(x, y, z, half);
   return (
-    <g fill="#fff" stroke={stroke}>
+    <g fill="var(--art-surface)" stroke={stroke}>
       <path d={bottom.path} />
       <path d={line([top.left, bottom.left, bottom.right, top.right])} stroke="none" />
       <path d={line([top.left, bottom.left])} />
@@ -132,7 +132,7 @@ export function TowerArt() {
           <path d={line([lid.left, wall.left])} stroke={LINE} />
           <path d={line([lid.right, wall.right])} stroke={LINE} />
           <path d={line([iso(34, 34, 0), iso(34, 34, 122)])} stroke={LINE} strokeDasharray="2 5" />
-          <g stroke={BLUE} fill="#fff" strokeWidth="1.3">
+          <g stroke={BLUE} fill="var(--art-surface)" strokeWidth="1.3">
             <path d="M-20 -40L4 -18L-18 4M4 -18L26 -34" />
             <circle cx="-20" cy="-40" r="6" />
             <circle cx="26" cy="-34" r="4" />
@@ -141,7 +141,7 @@ export function TowerArt() {
           </g>
         </g>
         <Slab z={122} half={48} height={16} stroke={INK} />
-        <g transform="translate(0 -138)" stroke={INK} fill="#fff">
+        <g transform="translate(0 -138)" stroke={INK} fill="var(--art-surface)">
           <path d="M-13 -9v9c0 3.6 5.8 6.5 13 6.5s13-2.9 13-6.5v-9" />
           <ellipse cy="-9" rx="13" ry="6.5" fill={INK} />
         </g>
@@ -168,7 +168,7 @@ export function ChipArt() {
           const reach = 96 + (index % 2) * 26;
           const bend = offset * 1.7;
           return [1, -1].map((side) => (
-            <g key={`${offset}${side}`} stroke={LINE} fill="#fff">
+            <g key={`${offset}${side}`} stroke={LINE} fill="var(--art-surface)">
               <path
                 fill="none"
                 d={line([
@@ -193,7 +193,7 @@ export function ChipArt() {
           ));
         })}
         <Slab half={62} height={14} stroke={INK} />
-        <path d={plate(0, 0, 14, 44, 10).path} stroke={LINE} fill="#fafbfc" />
+        <path d={plate(0, 0, 14, 44, 10).path} stroke={LINE} fill="var(--art-panel)" />
         {DOTS.flatMap((row, y) =>
           [...row].map((dot, x) => {
             const [left, top] = iso((x - 3) * 11, (y - 3) * 11, 14);
@@ -213,7 +213,7 @@ export function ChipArt() {
       <g transform="translate(160 84)">
         {[1, -1].map((side) => (
           <g key={side} transform={`scale(${side} 1)`} stroke={INK} strokeWidth="1.3">
-            <path d={WING} fill="#fff" />
+            <path d={WING} fill="var(--art-surface)" />
             <path
               stroke={FAINT}
               strokeWidth="1"
@@ -224,7 +224,7 @@ export function ChipArt() {
             <path d="M1 -16C4 -30 10 -38 18 -42" />
           </g>
         ))}
-        <ellipse cy="-1" rx="3.5" ry="17" fill="#fff" stroke={INK} strokeWidth="1.3" />
+        <ellipse cy="-1" rx="3.5" ry="17" fill="var(--art-surface)" stroke={INK} strokeWidth="1.3" />
       </g>
     </Art>
   );
@@ -249,7 +249,7 @@ function Pill({
         width={width}
         height="26"
         rx="13"
-        fill={active ? TINT : "#fff"}
+        fill={active ? TINT : "var(--art-surface)"}
         stroke={active ? BLUE : LINE}
         strokeWidth={active ? 1.4 : 1}
       />
@@ -263,7 +263,7 @@ function Pill({
 function Gear({ x, y, size }: { x: number; y: number; size: number }) {
   const shape = gear(9, size, size * 0.8);
   return (
-    <g transform={`translate(${x} ${y})`} stroke={LINE} fill="#fff">
+    <g transform={`translate(${x} ${y})`} stroke={LINE} fill="var(--art-surface)">
       {/* Squashing a flat gear makes it lie down. */}
       <path d={shape} transform="translate(0 14) scale(1 0.55)" />
       {/* Stacked copies fill in the sides. */}
@@ -272,8 +272,8 @@ function Gear({ x, y, size }: { x: number; y: number; size: number }) {
           key={index}
           d={shape}
           transform={`translate(0 ${13 - index}) scale(1 0.55)`}
-          stroke="#f1f2f5"
-          fill="#f1f2f5"
+          stroke="var(--art-side)"
+          fill="var(--art-side)"
         />
       ))}
       <path d={shape} transform="scale(1 0.55)" />
@@ -309,7 +309,7 @@ export function FilesArt() {
       <path
         transform="translate(166 136)"
         d="M0 0L6 22L11 13L21 10Z"
-        fill="#fff"
+        fill="var(--art-surface)"
         stroke={BLUE}
         strokeWidth="1.5"
       />
@@ -333,7 +333,7 @@ export function ChatArt() {
         return (
           <g key={text} transform={`translate(28 ${y})`}>
             <path d={`M${58 + width} 15H264`} stroke={LINE} />
-            <circle cx="15" cy="15" r="15" fill="#fff" stroke={color} />
+            <circle cx="15" cy="15" r="15" fill="var(--art-surface)" stroke={color} />
             {answer ? (
               <DatabaseIcon x="8" y="8" size={14} color={BLUE} strokeWidth={1.6} />
             ) : (
@@ -341,7 +341,7 @@ export function ChatArt() {
             )}
             <path
               d={`M44 0H${32 + width}a15 15 0 0 1 0 30H44a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Z`}
-              fill={answer ? TINT : "#fff"}
+              fill={answer ? TINT : "var(--art-surface)"}
               stroke={color}
               strokeWidth={answer ? 1.4 : 1}
             />
@@ -352,7 +352,7 @@ export function ChatArt() {
         );
       })}
       <g transform="translate(28 210)">
-        <rect width="164" height="36" rx="18" fill="#fff" stroke={LINE} />
+        <rect width="164" height="36" rx="18" fill="var(--art-surface)" stroke={LINE} />
         <text x="17" y="22.5" fontSize="14.5" fill={INK}>
           Ask about posts...
         </text>
@@ -386,7 +386,7 @@ export function RelationsArt() {
       ))}
       {places.map(({ Icon, x, y }, index) => (
         <g key={index}>
-          <circle cx={x} cy={y} r="31" fill="#fff" stroke={LINE} />
+          <circle cx={x} cy={y} r="31" fill="var(--art-surface)" stroke={LINE} />
           <Icon x={x - 10} y={y - 10} size={20} color={INK} strokeWidth={1.4} />
         </g>
       ))}
@@ -409,14 +409,14 @@ export function ChecksArt() {
     <Art>
       {CHECKS.map(({ table, fill, flagged }, index) => (
         <g key={table} transform={`translate(${40 + index * 64} 28)`}>
-          <rect width="52" height="212" rx="12" fill="#fff" stroke={LINE} />
+          <rect width="52" height="212" rx="12" fill="var(--art-surface)" stroke={LINE} />
           <rect
             x="5"
             y="5"
             width="42"
             height={fill}
             rx="8"
-            fill={flagged ? TINT : "#fff"}
+            fill={flagged ? TINT : "var(--art-surface)"}
             stroke={flagged ? BLUE : LINE}
             strokeWidth={flagged ? 1.4 : 1}
           />
@@ -432,9 +432,9 @@ export function ChecksArt() {
         </g>
       ))}
       <path d="M36 122H296" stroke={BLUE} strokeDasharray="5 5" />
-      <path d="M20 117h8l6 5-6 5h-8Z" fill="#fff" stroke={BLUE} />
+      <path d="M20 117h8l6 5-6 5h-8Z" fill="var(--art-surface)" stroke={BLUE} />
       <g transform="translate(194 109)">
-        <circle r="13" cy="13" fill="#fff" stroke={BLUE} strokeWidth="1.4" />
+        <circle r="13" cy="13" fill="var(--art-surface)" stroke={BLUE} strokeWidth="1.4" />
         <path d="M0 7v7M0 18.5v.1" stroke={BLUE} strokeWidth="2" />
       </g>
     </Art>
