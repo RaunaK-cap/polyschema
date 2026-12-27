@@ -1,0 +1,44 @@
+/* Faint paper lines, like a scan. */
+.hero-paper {
+  background-image:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.028) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.022) 0 1px, transparent 1px 45px);
+}
+/* Softens the butterflies behind the headline so the text stays easy to read. */
+.hero-haze {
+  background: radial-gradient(
+    ellipse 46% 40% at 50% 50%,
+    rgb(246 246 246 / 0.94) 0%,
+    rgb(246 246 246 / 0.8) 42%,
+    rgb(246 246 246 / 0) 100%
+  );
+}
+/* Hidden until the specks have drawn it. Shows by itself if the scene never loads. */
+.hero-reveal {
+  opacity: 0;
+  transition: opacity 350ms ease-out;
+  animation: hero-reveal 400ms 5s ease-out forwards;
+}
+[data-built] .hero-reveal {
+  opacity: 1;
+}
+@keyframes hero-reveal {
+  to {
+    opacity: 1;
+  }
+}
+@media (scripting: none) {
+  .hero-reveal {
+    opacity: 1;
+  }
+}
+@media (max-width: 640px) {
+  .hero-haze {
+    background: radial-gradient(
+      ellipse 90% 34% at 50% 50%,
+      rgb(246 246 246 / 0.95) 0%,
+      rgb(246 246 246 / 0.82) 50%,
+      rgb(246 246 246 / 0) 100%
+    );
+  }
+}

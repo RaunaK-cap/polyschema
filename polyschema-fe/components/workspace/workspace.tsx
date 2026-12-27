@@ -15,6 +15,7 @@ import {
 } from "@/lib/chat";
 import { EXAMPLE_SCHEMA } from "@/lib/example-schema";
 import type { Reference } from "@/lib/schema/answer";
+import { takePendingMessage } from "@/lib/pending-message";
 import { DotPanelIcon } from "./dot-panel-icon";
 import { ExportMenu } from "./export-menu";
 
@@ -37,6 +38,18 @@ export function Workspace() {
       ],
     });
   }
+
+  // Sends what was typed on the landing page.
+  const sendPending = React.useEffectEvent(() => {
+    const pending = takePendingMessage();
+    if (pending) send(pending);
+  });
+  React.useEffect(() => {
+    // useChat cancels its request if React remounts the page, which happens in
+    // development. Waiting a tick means only the mount that stays sends it.
+    const timer = setTimeout(() => sendPending());
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <SidebarProvider
