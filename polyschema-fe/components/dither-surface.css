@@ -1,0 +1,22 @@
+/* The dither button's dots on any surface. They start past the middle and fade in. */
+.dither-surface {
+  --dither-colour: var(--dh-accent, #2563ff);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--dither-colour);
+  color: var(--dh-on-accent, #fff);
+}
+.dither-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in oklab, var(--dither-colour) 62%, #000);
+  -webkit-mask-image: radial-gradient(circle, #000 1px, transparent 1.3px), linear-gradient(90deg, transparent 45%, #000);
+  mask-image: radial-gradient(circle, #000 1px, transparent 1.3px), linear-gradient(90deg, transparent 45%, #000);
+  -webkit-mask-size: 3.6px 3.6px, auto;
+  mask-size: 3.6px 3.6px, auto;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}

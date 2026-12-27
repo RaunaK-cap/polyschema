@@ -67,28 +67,37 @@ export function PromptInput({
         aria-label="Schema file"
         onChange={onAttach}
       />
+      {file && (
+        <Attachment size="sm" className="mb-1.5">
+          <AttachmentMedia>
+            <FileCodeIcon />
+          </AttachmentMedia>
+          <AttachmentContent>
+            <AttachmentTitle>{file.name}</AttachmentTitle>
+          </AttachmentContent>
+          <AttachmentActions>
+            <AttachmentAction
+              aria-label={`Remove ${file.name}`}
+              onClick={() => setFile(null)}
+            >
+              <XIcon />
+            </AttachmentAction>
+          </AttachmentActions>
+        </Attachment>
+      )}
       {/* Send is disabled while empty, which would otherwise dim the whole field. */}
-      <InputGroup className="bg-background! opacity-100!">
-        {file && (
-          <InputGroupAddon align="block-start">
-            <Attachment size="sm">
-              <AttachmentMedia>
-                <FileCodeIcon />
-              </AttachmentMedia>
-              <AttachmentContent>
-                <AttachmentTitle>{file.name}</AttachmentTitle>
-              </AttachmentContent>
-              <AttachmentActions>
-                <AttachmentAction
-                  aria-label={`Remove ${file.name}`}
-                  onClick={() => setFile(null)}
-                >
-                  <XIcon />
-                </AttachmentAction>
-              </AttachmentActions>
-            </Attachment>
-          </InputGroupAddon>
-        )}
+      <InputGroup className="items-end bg-background! opacity-100!">
+        <InputGroupAddon align="inline-start" className="pb-2">
+          <InputGroupButton
+            size="icon-xs"
+            variant="outline"
+            className="rounded-full"
+            aria-label="Attach a schema file"
+            onClick={() => fileRef.current?.click()}
+          >
+            <PlusIcon />
+          </InputGroupButton>
+        </InputGroupAddon>
         <InputGroupTextarea
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -102,25 +111,17 @@ export function PromptInput({
               formRef.current?.requestSubmit();
             }
           }}
-          placeholder="Describe your project and paste its schema"
+          rows={1}
+          placeholder="Describe it and paste a schema"
           aria-label="Message"
-          className="max-h-48 min-h-14 px-3 text-sm md:text-sm"
+          className="max-h-40 min-h-0 scrollbar-none px-2 py-2.75 text-sm placeholder:text-muted-foreground/60 md:text-sm"
         />
-        <InputGroupAddon align="block-end">
-          <InputGroupButton
-            size="icon-xs"
-            variant="outline"
-            className="rounded-full"
-            aria-label="Attach a schema file"
-            onClick={() => fileRef.current?.click()}
-          >
-            <PlusIcon />
-          </InputGroupButton>
+        <InputGroupAddon align="inline-end" className="pb-2">
           <InputGroupButton
             type="submit"
             size="icon-xs"
             variant="default"
-            className="ml-auto rounded-full"
+            className="rounded-full"
             aria-label="Send"
             disabled={!canSend}
           >

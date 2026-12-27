@@ -36,7 +36,7 @@ export function ChatSidebar({
       </SidebarContent>
       <SidebarFooter className="gap-1.5 p-1">
         <PromptInput busy={busy} onSend={onSend} />
-        <p className="px-1 text-xs text-muted-foreground">
+        <p className="px-1 text-xs text-muted-foreground/70">
           Converted in your browser. AI isn&apos;t connected yet.
         </p>
       </SidebarFooter>

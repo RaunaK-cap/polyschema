@@ -1,5 +1,7 @@
 "use client";
 
+import "@/components/dither-surface.css";
+import * as React from "react";
 import { CircleAlertIcon, CircleCheckIcon, MessageCircleDashedIcon } from "lucide-react";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
@@ -17,6 +19,7 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
+  useMessageScroller,
 } from "@/components/ui/message-scroller";
 import {
   Trace,
@@ -53,16 +56,13 @@ export function ChatThread({
   }
 
   return (
-    <MessageScrollerProvider>
+    <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+      <FollowSentMessages messages={messages} />
       <MessageScroller>
         <MessageScrollerViewport>
-          <MessageScrollerContent aria-busy={busy} className="gap-5 px-3 py-3">
+          <MessageScrollerContent aria-busy={busy} className="justify-end gap-5 px-3 py-3">
             {messages.map((message) => (
-              <MessageScrollerItem
-                key={message.id}
-                messageId={message.id}
-                scrollAnchor={message.role === "user"}
-              >
+              <MessageScrollerItem key={message.id} messageId={message.id}>
                 {message.role === "user" ? (
                   <UserMessage message={message} />
                 ) : (
@@ -83,13 +83,28 @@ export function ChatThread({
   );
 }
 
+/** Sending jumps to the newest message, even if the reader had scrolled up. */
+function FollowSentMessages({ messages }: { messages: ChatMessage[] }) {
+  const { scrollToEnd } = useMessageScroller();
+  const sentId = messages.findLast((message) => message.role === "user")?.id;
+  React.useEffect(() => {
+    if (sentId) scrollToEnd();
+  }, [sentId, scrollToEnd]);
+  return null;
+}
+
 function UserMessage({ message }: { message: ChatMessage }) {
   return (
     <Message align="end">
       <MessageContent>
-        <Bubble align="end" variant="muted">
-          <BubbleContent className="max-h-40 overflow-auto text-sm whitespace-pre-wrap">
-            {messageText(message)}
+        <Bubble align="end">
+          <BubbleContent className="dither-surface p-0">
+            <div
+              tabIndex={0}
+              className="max-h-40 scrollbar-none overflow-y-auto px-3 py-2 text-sm whitespace-pre-wrap outline-none"
+            >
+              {messageText(message)}
+            </div>
           </BubbleContent>
         </Bubble>
       </MessageContent>
