@@ -2,7 +2,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  LinearFilter,
+  LinearMipmapLinearFilter,
   OrthographicCamera,
   Points,
   Scene,
@@ -26,8 +26,8 @@ import {
 const BUILT = 1.35;
 const FADE = 0.35;
 const LOOSE_MARKS = 120;
-/** The tiles move in steps, so drawing them more often than this looks the same. */
-const FRAME_MS = 1000 / 30;
+/** 60 frames a second is smooth. Faster screens would only use more power. */
+const FRAME_MS = 1000 / 60;
 
 function glyphAtlas() {
   const size = 32;
@@ -43,8 +43,9 @@ function glyphAtlas() {
   );
   const texture = new CanvasTexture(canvas);
   texture.flipY = false;
-  texture.generateMipmaps = false;
-  texture.minFilter = LinearFilter;
+  // Smaller copies keep the characters from shimmering as they move.
+  texture.generateMipmaps = true;
+  texture.minFilter = LinearMipmapLinearFilter;
   return texture;
 }
 
@@ -138,7 +139,7 @@ export function startHeroScene({
     uniforms: {
       ...shared,
       uTime: { value: 0 },
-      uCell: { value: 10 },
+      uMark: { value: 6 },
       uAtlas: { value: atlas },
       uPose: { value: poses },
       uFlap: { value: flaps },
@@ -172,7 +173,7 @@ export function startHeroScene({
   let visible = true;
 
   /** Half the wingspan of a normal butterfly, in pixels. */
-  const wingScale = () => Math.max(38, Math.min(size.x * 0.045, size.y * 0.08, 64));
+  const wingScale = () => Math.max(54, Math.min(size.x * 0.066, size.y * 0.12, 96));
 
   function render() {
     for (let i = 0; i < BUTTERFLIES; i++) {
@@ -193,7 +194,6 @@ export function startHeroScene({
     camera.right = width;
     camera.bottom = height;
     camera.updateProjectionMatrix();
-    tiles.uniforms.uCell.value = width < 640 ? 5 : 6;
     // Resizing wipes the canvas, so redraw it before the browser shows it.
     render();
   }
@@ -214,8 +214,8 @@ export function startHeroScene({
 
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
-    // Full speed while the page builds, then slower. The slack absorbs timer jitter.
-    if (!outlinePointsMesh && now - last < FRAME_MS - 4) return;
+    // The slack absorbs timer jitter.
+    if (now - last < FRAME_MS - 4) return;
     // A slow frame pauses the motion for a moment and never makes it jump.
     const delta = Math.min((now - last) / 1000, 1 / 20);
     last = now;

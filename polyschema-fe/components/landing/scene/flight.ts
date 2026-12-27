@@ -2,12 +2,12 @@
 
 /** Where each butterfly starts, as a share of the page, and how big and quick it is. */
 const FLYERS = [
-  { x: 0.16, y: 0.26, size: 1, speed: 74, beat: 9 },
-  { x: 0.82, y: 0.22, size: 1.15, speed: 62, beat: 8 },
-  { x: 0.9, y: 0.68, size: 0.85, speed: 86, beat: 11 },
-  { x: 0.66, y: 0.86, size: 1.05, speed: 68, beat: 8.5 },
-  { x: 0.1, y: 0.7, size: 0.9, speed: 80, beat: 10 },
-  { x: 0.42, y: 0.12, size: 0.75, speed: 92, beat: 12 },
+  { x: 0.16, y: 0.26, size: 1, speed: 74, beat: 7 },
+  { x: 0.82, y: 0.22, size: 1.15, speed: 62, beat: 6.2 },
+  { x: 0.9, y: 0.68, size: 0.85, speed: 86, beat: 8.4 },
+  { x: 0.66, y: 0.86, size: 1.05, speed: 68, beat: 6.6 },
+  { x: 0.1, y: 0.7, size: 0.9, speed: 80, beat: 7.7 },
+  { x: 0.42, y: 0.12, size: 0.75, speed: 92, beat: 9 },
 ];
 export const BUTTERFLIES = FLYERS.length;
 
@@ -65,8 +65,8 @@ export function createFlock() {
         }
         const far = Math.hypot(dx, dy) || 1;
         // Swerving and uneven speed make it flutter and not glide.
-        const swerve = Math.sin(one.phase * 0.23) * 0.7;
-        const speed = one.speed * (1 + 0.35 * Math.sin(one.phase * 0.31));
+        const swerve = Math.sin(one.phase * 0.23) * 0.45;
+        const speed = one.speed * (1 + 0.25 * Math.sin(one.phase * 0.31));
         let wantX = ((dx - dy * swerve) / far) * speed;
         let wantY = ((dy + dx * swerve) / far) * speed;
         for (const other of flock) {
@@ -78,13 +78,13 @@ export function createFlock() {
           wantX += (awayX / gap) * crowding * speed * 2;
           wantY += (awayY / gap) * crowding * speed * 2;
         }
-        const turn = Math.min(1, delta * 1.8);
+        const turn = Math.min(1, delta * 1.3);
         one.vx += (wantX - one.vx) * turn;
         one.vy += (wantY - one.vy) * turn;
         one.x += (one.vx * delta) / width;
         one.y += (one.vy * delta) / height;
         const lean = Math.max(-1, Math.min(1, one.vx / one.speed)) * MAX_LEAN;
-        one.lean += (lean - one.lean) * Math.min(1, delta * 3);
+        one.lean += (lean - one.lean) * Math.min(1, delta * 2);
         one.phase += one.beat * delta;
       }
     },

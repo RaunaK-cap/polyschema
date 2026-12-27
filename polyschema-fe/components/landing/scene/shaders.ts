@@ -1,3 +1,4 @@
+import { GRID } from "./butterfly";
 import { BUTTERFLIES } from "./flight";
 
 /** Characters in the atlas, from light to heavy. The first five suit thin edges. */
@@ -22,10 +23,13 @@ const ARRIVE = /* glsl */ `
   }
 `;
 
+/** Tiles are drawn on a larger square, so they still fit when they turn. */
+const ROOM = "1.42";
+
 export const tileVertex = /* glsl */ `
   ${ARRIVE}
   uniform float uTime;
-  uniform float uCell;
+  uniform float uMark;
   uniform vec4 uPose[${BUTTERFLIES}];
   uniform float uFlap[${BUTTERFLIES}];
   attribute vec3 aColor;
@@ -36,72 +40,78 @@ export const tileVertex = /* glsl */ `
   varying float vFill;
   varying float vSettled;
   varying float vAlpha;
-
-  float hash(vec2 p) {
-    p = fract(p * vec2(0.1031, 0.1030));
-    p += dot(p, p.yx + 33.33);
-    return fract((p.x + p.y) * p.x);
-  }
+  /** How the tile sits: cosine and sine of its turn, fold, and size in pixels. */
+  varying vec4 vTile;
 
   void main() {
-    vec2 world;
-    float depth = position.z;
-    vAlpha = 1.0;
+    float seed = fract(aScatter.x * 17.0);
+    // Now and then a tile swaps its character.
+    float letter = fract(seed + floor(uTime * 0.5 + seed * 7.0) * 0.37);
+    vec2 target;
+    float size;
 
     if (aIndex < 0.0) {
       // The loose marks around the edges stay in place and blink.
-      world = position.xy * uSize;
+      target = position.xy * uSize;
+      size = uMark;
       vAlpha = 0.25 + 0.55 * step(0.35, fract(uTime * 0.12 + aScatter.z * 9.0));
+      vFill = 0.0;
+      vGlyph = 3.0;
+      vTile = vec4(1.0, 0.0, 1.0, size * uRatio);
     } else {
       int index = int(aIndex + 0.5);
       vec4 pose = uPose[index];
       float flap = uFlap[index];
-      vec2 local = position.xy;
-      // Folding a wing up brings its tip towards the body.
-      local.y -= abs(local.x) * sin(flap) * 0.16;
-      local.x *= cos(flap);
+      float fold = cos(flap);
       float c = cos(pose.w);
       float s = sin(pose.w);
-      world = pose.xy + mat2(c, s, -s, c) * local * pose.z;
+      // Folding a wing up brings its tip towards the head.
+      vec2 local = vec2(position.x * fold, position.y - abs(position.x) * sin(flap) * 0.16);
+      target = pose.xy + mat2(c, s, -s, c) * local * pose.z;
+      size = pose.z * 2.0 / ${GRID}.0;
+      vAlpha = 1.0;
+      vFill = step(0.3 + seed * 0.35, position.z);
+      vGlyph = vFill > 0.5 ? 5.0 + floor(letter * 11.0) : floor(letter * 5.0);
+      vTile = vec4(c, s, fold, size * uRatio);
     }
-
-    // Lock to a grid. This is what turns a moving shape into tiles.
-    vec2 cell = floor(world / uCell);
-    vec2 target = (cell + 0.5) * uCell;
-    float noise = hash(cell + floor(uTime * 1.6 + hash(cell.yx) * 7.0) * 0.37);
 
     float t = arrival(aScatter.z * 0.4);
     vSettled = smoothstep(0.9, 1.0, t);
+    vColor = aColor * (0.9 + seed * 0.2);
+
     vec2 place = travel(aScatter.xy, target, t);
-
-    vFill = aIndex < 0.0 ? 0.0 : step(0.3 + noise * 0.35, depth);
-    vGlyph = aIndex < 0.0 ? 3.0 : vFill > 0.5 ? 5.0 + floor(noise * 11.0) : floor(noise * 5.0);
-    vColor = aColor * (0.9 + noise * 0.2);
-
     gl_Position = projectionMatrix * modelViewMatrix * vec4(place, 0.0, 1.0);
-    gl_PointSize = mix(1.6, uCell, vSettled) * uRatio;
+    gl_PointSize = mix(1.6, size * ${ROOM}, vSettled) * uRatio;
   }
 `;
 
 export const tileFragment = /* glsl */ `
-  precision mediump float;
+  precision highp float;
   uniform sampler2D uAtlas;
   varying vec3 vColor;
   varying float vGlyph;
   varying float vFill;
   varying float vSettled;
   varying float vAlpha;
+  varying vec4 vTile;
 
   void main() {
-    vec2 uv = vec2((floor(vGlyph + 0.5) + gl_PointCoord.x) / ${GLYPHS.length}.0, gl_PointCoord.y);
-    float ink = texture2D(uAtlas, uv).a;
-    vec2 edge = abs(gl_PointCoord - 0.5);
-    float inside = step(max(edge.x, edge.y), 0.46);
+    // Undo the turn and the fold to find where this pixel is on the tile.
+    vec2 point = (gl_PointCoord - 0.5) * ${ROOM};
+    vec2 spot = vec2(vTile.x * point.x + vTile.y * point.y, vTile.x * point.y - vTile.y * point.x);
+    spot.x /= vTile.z;
+
+    // Soft edges, one pixel wide, let tiles glide between pixels.
+    vec2 cover = clamp((0.48 - abs(spot)) * vTile.w * vec2(vTile.z, 1.0) + 0.5, 0.0, 1.0);
+    float inside = cover.x * cover.y;
+    vec2 onTile = clamp(spot + 0.5, 0.03, 0.97);
+    vec2 uv = vec2((floor(vGlyph + 0.5) + onTile.x) / ${GLYPHS.length}.0, onTile.y);
+    float ink = texture2D(uAtlas, uv).a * inside;
 
     // On a tile the character is a lighter or darker shade of the same colour.
     float light = dot(vColor, vec3(0.299, 0.587, 0.114));
     vec3 mark = light > 0.45 ? vColor * 0.42 : mix(vColor, vec3(1.0), 0.6);
-    vec4 tile = vec4(mix(vColor, mark, ink * 0.8), inside * 0.94);
+    vec4 tile = vec4(mix(vColor, mark, ink * 0.8), inside * 0.96);
     vec4 loose = vec4(vColor, ink);
     vec4 settled = mix(loose, tile, vFill);
     vec4 speck = vec4(vColor, 0.8);

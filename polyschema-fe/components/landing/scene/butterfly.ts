@@ -17,8 +17,8 @@ export const PALETTES: Palette[] = [
   { wing: ["#ffb199", "#ff4d5e", "#8b3dff"], edge: "#2a0f3d", spot: "#ffe9e3" },
 ];
 
-/** Particles across the wingspan. More than the tiles shown, so no gaps open up. */
-const GRID = 40;
+/** Tiles across the wingspan. */
+export const GRID = 28;
 
 function forewing(ctx: CanvasRenderingContext2D) {
   ctx.beginPath();
@@ -131,13 +131,13 @@ export function butterflyParticles(palette: Palette): Particle[] {
     for (let x = 0; x < GRID; x++) {
       if (!solid(x, y)) continue;
       let near = 0;
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -2; dx <= 2; dx++) if (solid(x + dx, y + dy)) near++;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) if (solid(x + dx, y + dy)) near++;
       const i = (y * GRID + x) * 4;
       particles.push({
         x: ((x + 0.5) / GRID) * 2 - 1,
         y: ((y + 0.5) / GRID) * 2 - 1,
-        depth: Math.max(0, Math.min(1, (near / 25 - 0.45) / 0.5)),
+        depth: Math.max(0, Math.min(1, (near / 9 - 0.3) / 0.6)),
         color: [pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255],
       });
     }
