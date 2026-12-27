@@ -1,8 +1,8 @@
 /** The theme lives on <html data-theme>, so CSS, React and the canvases all read one place. */
 const KEY = "theme";
 
-/** Runs before the first paint: a saved choice wins, then the device's setting. */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${KEY}");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
+/** Runs before the first paint: light, unless dark was chosen before. */
+export const THEME_SCRIPT = `(function(){try{if(localStorage.getItem("${KEY}")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}})()`;
 
 export const isDark = () => document.documentElement.dataset.theme === "dark";
 

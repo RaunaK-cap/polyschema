@@ -18,10 +18,10 @@ export function Hero() {
           Polyschema
         </span>
         <nav className="flex items-center gap-5 text-base">
+          <ThemeToggle className="-mr-2 text-foreground/70" />
           <a href="#features" className="text-foreground/70 transition-colors hover:text-foreground">
             Features
           </a>
-          <ThemeToggle className="-mx-2 text-foreground/70" />
           <CanvasLink className="text-foreground/70 transition-colors hover:text-foreground" />
         </nav>
       </header>

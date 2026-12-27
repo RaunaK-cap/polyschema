@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Logo } from "@/components/workspace/logo";
 import {
   Sidebar,
@@ -29,12 +30,18 @@ export function ChatSidebar({
 }) {
   return (
     <Sidebar variant="inset">
-      <SidebarHeader className="flex-row items-center gap-2 px-2 py-1.5">
-        <Logo />
-        <div className="leading-tight">
-          <div className="text-sm font-medium">Polyschema</div>
-          <div className="text-xs text-muted-foreground">One schema, every ORM</div>
-        </div>
+      <SidebarHeader className="px-2 py-1.5">
+        <Link
+          href="/"
+          aria-label="Polyschema home"
+          className="flex items-center gap-2 self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Logo />
+          <span className="leading-tight">
+            <span className="block text-sm font-medium">Polyschema</span>
+            <span className="block text-xs text-muted-foreground">One schema, every ORM</span>
+          </span>
+        </Link>
       </SidebarHeader>
       <SidebarContent className="overflow-hidden">
         <ChatThread messages={messages} busy={busy} error={error} />
