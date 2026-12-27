@@ -28,7 +28,8 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace";
-import { messageText, type ChatMessage } from "@/lib/chat";
+import { messageReference, messageText, type ChatMessage } from "@/lib/chat";
+import { ReferenceTag } from "./reference";
 
 export function ChatThread({
   messages,
@@ -94,9 +95,11 @@ function FollowSentMessages({ messages }: { messages: ChatMessage[] }) {
 }
 
 function UserMessage({ message }: { message: ChatMessage }) {
+  const reference = messageReference(message);
   return (
     <Message align="end">
-      <MessageContent>
+      <MessageContent className="gap-1.5">
+        {reference && <ReferenceTag reference={reference} className="self-end" />}
         <Bubble align="end" className="max-w-full">
           <BubbleContent className="dither-surface text-sm whitespace-pre-wrap">
             {messageText(message)}
@@ -133,7 +136,7 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
           </Trace>
         )}
         {reply && (
-          <p className="text-sm leading-relaxed wrap-break-word">
+          <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">
             <InlineCode text={reply} />
           </p>
         )}

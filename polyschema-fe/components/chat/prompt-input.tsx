@@ -16,6 +16,8 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import type { Reference } from "@/lib/schema/answer";
+import { ReferenceTag } from "./reference";
 
 type SchemaFile = { name: string; text: string };
 
@@ -23,9 +25,13 @@ const MAX_FILE_BYTES = 1_000_000;
 
 export function PromptInput({
   busy,
+  reference,
+  onRemoveReference,
   onSend,
 }: {
   busy: boolean;
+  reference: Reference | null;
+  onRemoveReference: () => void;
   onSend: (text: string) => void;
 }) {
   const [text, setText] = React.useState("");
@@ -33,6 +39,13 @@ export function PromptInput({
   const [error, setError] = React.useState("");
   const formRef = React.useRef<HTMLFormElement>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const textRef = React.useRef<HTMLTextAreaElement>(null);
+
+  // Choosing a card on the canvas puts the cursor here, ready to type.
+  React.useEffect(() => {
+    if (reference) textRef.current?.focus();
+  }, [reference]);
+
   const canSend = !busy && (text.trim().length > 0 || file !== null);
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -67,6 +80,13 @@ export function PromptInput({
         aria-label="Schema file"
         onChange={onAttach}
       />
+      {reference && (
+        <ReferenceTag
+          reference={reference}
+          onRemove={onRemoveReference}
+          className="mb-1.5"
+        />
+      )}
       {file && (
         <Attachment size="sm" className="mb-1.5">
           <AttachmentMedia>
@@ -99,6 +119,7 @@ export function PromptInput({
           </InputGroupButton>
         </InputGroupAddon>
         <InputGroupTextarea
+          ref={textRef}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -112,7 +133,9 @@ export function PromptInput({
             }
           }}
           rows={1}
-          placeholder="Describe it and paste a schema"
+          placeholder={
+            reference ? `Ask about ${reference.label}` : "Describe it and paste a schema"
+          }
           aria-label="Message"
           className="max-h-40 min-h-0 scrollbar-none px-2 py-2.75 text-sm placeholder:text-muted-foreground/60 md:text-sm"
         />

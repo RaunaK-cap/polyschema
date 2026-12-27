@@ -3,6 +3,7 @@ import {
   type ChatTransport,
   type UIMessage,
 } from "ai";
+import { answerAbout, type Reference } from "./schema/answer";
 import { convert, detectFormat } from "./schema/convert";
 import type { Conversion } from "./schema/types";
 
@@ -11,6 +12,8 @@ export type ChatData = {
   step: { label: string; detail?: string; status: "done" | "error" };
   /** Everything the canvas needs to draw. */
   conversion: Conversion;
+  /** On a user message: the part of the canvas it is about. */
+  reference: Reference;
 };
 
 export type ChatMessage = UIMessage<never, ChatData>;
@@ -20,15 +23,31 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 export const messageText = (message: ChatMessage) =>
   message.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
 
+export const messageReference = (message: ChatMessage) =>
+  message.parts.find((part) => part.type === "data-reference")?.data;
+
+/** The newest reply that carries a schema decides what the canvas shows. */
+export function latestConversion(messages: ChatMessage[]) {
+  for (const message of messages.toReversed())
+    for (const part of message.parts)
+      if (part.type === "data-conversion") return { id: message.id, data: part.data };
+}
+
+/** A pasted schema replaces the canvas, so it is never a question about it. */
+export const hasSchema = (text: string) => detectFormat(text) !== null;
+
 /**
  * Stands in for the backend: it converts the schema in the browser with fixed
  * rules, and no AI. To use FastAPI, replace this with
  * `new DefaultChatTransport({ api: "<backend>/chat" })` and stream the same
- * `data-step` and `data-conversion` parts.
+ * `data-step` and `data-conversion` parts. User messages can carry a
+ * `data-reference` part, which says what the question is about.
  */
 export const chatTransport: ChatTransport<ChatMessage> = {
   async sendMessages({ messages }) {
-    const text = messageText(messages[messages.length - 1]);
+    const message = messages[messages.length - 1];
+    const text = messageText(message);
+    const current = latestConversion(messages)?.data;
 
     return createUIMessageStream<ChatMessage>({
       onError: () => "I couldn't read that schema. Check it for a missing bracket.",
@@ -42,6 +61,14 @@ export const chatTransport: ChatTransport<ChatMessage> = {
           writer.write({ type: "data-step", id, data });
 
         const format = detectFormat(text);
+        if (!format && current) {
+          const reference = messageReference(message) ?? {
+            kind: "schema",
+            label: "Your schema",
+          };
+          reply(answerAbout(reference, text, current));
+          return;
+        }
         if (!format) {
           reply(
             "I need a schema to work from. Paste a Prisma schema or Postgres CREATE TABLE statements. You can describe your project in the same message."
