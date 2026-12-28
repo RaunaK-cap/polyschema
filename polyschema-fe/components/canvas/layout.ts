@@ -22,8 +22,9 @@ export type TableNode = Node<
 export type EnumNode = Node<{ type: EnumType }, "enum">;
 export type FrameNode = Node<{ label: string; detail: string }, "frame">;
 export type OutputNode = Node<{ output: Output }, "code">;
+export type HeadingNode = Node<{ label: string }, "heading">;
 export type NotesNode = Node<{ notes: Note[]; maxHeight: number }, "notes">;
-export type CanvasNode = TableNode | EnumNode | FrameNode | OutputNode | NotesNode;
+export type CanvasNode = TableNode | EnumNode | FrameNode | OutputNode | HeadingNode | NotesNode;
 
 export type RelationEdge = Edge<
   {
@@ -51,6 +52,9 @@ export const ENUM_ROW = 28;
 const NOTES_WIDTH = 400;
 const OUTPUT_WIDTH = 980;
 const SECTION_GAP = 72;
+const GROUP_HEADING = 64;
+/** Code cards in one row. */
+const PER_ROW = 4;
 
 /** The butterflies' colours. A table and the lines leaving it share one. */
 const COLORS = [
@@ -66,6 +70,23 @@ const COLORS = [
 
 const heightOf = (table: Table) => HEADER_HEIGHT + table.columns.length * ROW_HEIGHT + 2;
 const enumHeight = (type: EnumType) => HEADER_HEIGHT + type.values.length * ENUM_ROW + 12;
+
+/** Both the code and its notes scroll once a card reaches its full height. */
+const outputHeight = ({ code, notes }: Output) => {
+  const lines = code.trimEnd().split("\n").length;
+  return Math.min(860, Math.max(150 + lines * 26, 90 + notes.length * 112, 380));
+};
+
+/** Languages share a row until it is full. Each one's cards stay side by side. */
+function outputRows(outputs: Output[]) {
+  const rows: Output[][] = [];
+  for (const [, group] of Map.groupBy(outputs, (output) => output.group)) {
+    const row = rows.at(-1);
+    if (row && row.length + group.length <= PER_ROW) row.push(...group);
+    else rows.push([...group]);
+  }
+  return rows;
+}
 
 /** Puts each table one column to the right of the tables it points to. */
 function ranks(schema: Schema) {
@@ -261,18 +282,32 @@ export function layout({ schema, notes, outputs }: Conversion) {
     // The card sizes itself, so leave the room it is likely to need. A long one scrolls.
     notesHeight = Math.min(maxHeight, 80 + notes.length * 90);
   }
-  outputs.forEach((output, index) => {
-    nodes.push({
-      id: outputId(output.target),
-      type: "code",
-      position: {
-        x: index * (OUTPUT_WIDTH + SECTION_GAP),
-        y: Math.max(frameHeight, notesHeight) + SECTION_GAP,
-      },
-      width: OUTPUT_WIDTH,
-      data: { output },
+
+  let top = Math.max(frameHeight, notesHeight) + SECTION_GAP;
+  for (const row of outputRows(outputs)) {
+    const height = Math.max(...row.map(outputHeight));
+    row.forEach((output, index) => {
+      const x = index * (OUTPUT_WIDTH + SECTION_GAP);
+      if (output.group !== row[index - 1]?.group)
+        nodes.push({
+          id: `heading:${output.group}`,
+          type: "heading",
+          position: { x, y: top },
+          width: OUTPUT_WIDTH,
+          height: GROUP_HEADING,
+          data: { label: output.group },
+        });
+      nodes.push({
+        id: outputId(output.target),
+        type: "code",
+        position: { x, y: top + GROUP_HEADING },
+        width: OUTPUT_WIDTH,
+        height,
+        data: { output },
+      });
     });
-  });
+    top += GROUP_HEADING + height + SECTION_GAP;
+  }
 
   return { nodes, edges };
 }

@@ -13,8 +13,15 @@ import {
   type FitViewOptions,
   type ReactFlowInstance,
 } from "@xyflow/react";
+import { ChevronUpIcon } from "lucide-react";
 import { DitherButton } from "@/components/dither-button";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { OutputItems } from "@/components/workspace/output-items";
 import type { Conversion } from "@/lib/schema/types";
 import { FRAME_ID, layout, outputId, type CanvasNode, type RelationEdge } from "./layout";
 import { nodeTypes } from "./nodes";
@@ -47,7 +54,7 @@ function openOnSchema(flow: ReactFlowInstance<CanvasNode, RelationEdge>, page: H
 const miniMapColor = (node: CanvasNode) =>
   node.type === "table"
     ? node.data.color
-    : node.type === "frame"
+    : node.type === "frame" || node.type === "heading"
       ? "transparent"
       : "var(--muted-foreground)";
 
@@ -105,7 +112,7 @@ export function SchemaCanvas({
               <div>
                 <p className="text-base font-medium">Your schema will appear here</p>
                 <p className="mt-0.5 text-xs text-muted-foreground/70">
-                  Tables, relations, and the Prisma, Drizzle and SQLAlchemy versions.
+                  Tables, relations, and the code for ten ORMs and databases.
                 </p>
               </div>
               <DitherButton onClick={onTryExample}>Try an example</DitherButton>
@@ -131,16 +138,18 @@ function JumpBar({ conversion }: { conversion: Conversion }) {
       <Button variant="ghost" size="xs" onClick={() => jump([FRAME_ID])}>
         Your schema
       </Button>
-      {conversion.outputs.map((output) => (
-        <Button
-          key={output.target}
-          variant="ghost"
-          size="xs"
-          onClick={() => jump([outputId(output.target)])}
-        >
-          {output.label}
-        </Button>
-      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="xs" />}>
+          Code
+          <ChevronUpIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="center" className="w-40">
+          <OutputItems
+            outputs={conversion.outputs}
+            onPick={(output) => jump([outputId(output.target)])}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button variant="ghost" size="xs" onClick={() => jump()}>
         Everything
       </Button>

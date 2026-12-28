@@ -62,14 +62,18 @@ export function Footer() {
           <Column title="Writes">
             <DocsLink href="https://www.prisma.io/docs">Prisma</DocsLink>
             <DocsLink href="https://orm.drizzle.team/docs/overview">Drizzle</DocsLink>
+            <DocsLink href="https://typeorm.io/">TypeORM</DocsLink>
+            <DocsLink href="https://docs.convex.dev/database/schemas">Convex</DocsLink>
             <DocsLink href="https://docs.sqlalchemy.org/">SQLAlchemy</DocsLink>
           </Column>
         </div>
         <div className="sm:order-5 sm:justify-self-end">
-          <Column title="Migrate with">
-            <DocsLink href="https://www.prisma.io/docs/orm/prisma-migrate">Prisma Migrate</DocsLink>
-            <DocsLink href="https://orm.drizzle.team/docs/kit-overview">Drizzle Kit</DocsLink>
-            <DocsLink href="https://alembic.sqlalchemy.org/">Alembic</DocsLink>
+          <Column title="And also">
+            <DocsLink href="https://docs.djangoproject.com/en/stable/topics/db/models/">Django</DocsLink>
+            <DocsLink href="https://diesel.rs/guides/">Diesel</DocsLink>
+            <DocsLink href="https://www.sea-ql.org/SeaORM/">SeaORM</DocsLink>
+            <DocsLink href="https://gorm.io/docs/">GORM</DocsLink>
+            <DocsLink href="https://www.postgresql.org/docs/current/sql-createtable.html">Postgres SQL</DocsLink>
           </Column>
         </div>
       </div>

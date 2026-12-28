@@ -98,11 +98,23 @@ export type Note = {
   table?: string;
 };
 
-export type TargetId = "prisma" | "drizzle" | "sqlalchemy";
+export type TargetId =
+  | "prisma"
+  | "drizzle"
+  | "typeorm"
+  | "convex"
+  | "sqlalchemy"
+  | "django"
+  | "diesel"
+  | "seaorm"
+  | "gorm"
+  | "postgres";
 
 export type Output = {
   target: TargetId;
   label: string;
+  /** The language it belongs to. The canvas and menus group by this. */
+  group: string;
   filename: string;
   language: string;
   code: string;

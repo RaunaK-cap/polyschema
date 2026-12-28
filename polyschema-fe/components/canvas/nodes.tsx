@@ -1,6 +1,13 @@
 "use client";
 
-import { memo, type CSSProperties, type ReactNode } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { FileCodeIcon, KeyRoundIcon, LinkIcon, ListIcon } from "lucide-react";
 import {
@@ -15,6 +22,7 @@ import {
 import { ChatAbout, useReferenceRing } from "@/components/chat/reference";
 import { useHighlightedCode } from "@/hooks/use-highlighted-code";
 import { defaultLabel, typeLabel, type Reference } from "@/lib/schema/answer";
+import type { Output } from "@/lib/schema/types";
 import { cn } from "@/lib/utils";
 import {
   ENUM_ROW,
@@ -22,6 +30,7 @@ import {
   ROW_HEIGHT,
   type EnumNode,
   type FrameNode,
+  type HeadingNode,
   type NotesNode,
   type OutputNode,
   type TableNode,
@@ -164,6 +173,28 @@ const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
   );
 });
 
+/** True from the first time the element comes into view. */
+function useSeen() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setSeen(true);
+      observer.disconnect();
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
+function CodeLines({ output }: { output: Output }) {
+  const lines = useHighlightedCode(output.code, output.language);
+  return lines.map((line, index) => <CodeBlockLine key={index}>{line}</CodeBlockLine>);
+}
+
 const OutputCard = memo(function OutputCard({ data }: NodeProps<OutputNode>) {
   const { output } = data;
   const target: Reference = {
@@ -172,14 +203,15 @@ const OutputCard = memo(function OutputCard({ data }: NodeProps<OutputNode>) {
     label: output.label,
   };
   const ring = useReferenceRing(target);
-  const lines = useHighlightedCode(output.code, output.language);
+  // Ten coloured files are a lot to draw, so each waits until you get to it.
+  const [ref, seen] = useSeen();
   return (
-    <div className={cn(card, "flex flex-col gap-4 p-5", ring)}>
+    <div ref={ref} className={cn(card, "flex h-full flex-col gap-4 p-5", ring)}>
       <div className="flex items-center justify-between">
         <span className="font-display text-[1.75rem] leading-none font-medium">{output.label}</span>
         <ChatAbout target={target} />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_19rem] gap-6">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_19rem] grid-rows-[minmax(0,1fr)] gap-6">
         {/* The code scrolls and selects like text, without moving the canvas. */}
         <CodeBlock className="nodrag nowheel nopan cursor-text">
           <CodeBlockHeader>
@@ -194,16 +226,20 @@ const OutputCard = memo(function OutputCard({ data }: NodeProps<OutputNode>) {
               />
             </CodeBlockActions>
           </CodeBlockHeader>
-          <CodeBlockContent className="max-h-[680px] text-base">
-            {lines.map((line, index) => (
-              <CodeBlockLine key={index}>{line}</CodeBlockLine>
-            ))}
+          <CodeBlockContent className="flex-1 text-base">
+            {seen && <CodeLines output={output} />}
           </CodeBlockContent>
         </CodeBlock>
-        <NoteList notes={output.notes} large />
+        <div className="nowheel scrollbar-thin min-h-0 overflow-y-auto pr-1">
+          <NoteList notes={output.notes} large />
+        </div>
       </div>
     </div>
   );
+});
+
+const Heading = memo(function Heading({ data }: NodeProps<HeadingNode>) {
+  return <h2 className="font-display text-[2.25rem] leading-none font-medium">{data.label}</h2>;
 });
 
 const NotesCard = memo(function NotesCard({ data }: NodeProps<NotesNode>) {
@@ -228,5 +264,6 @@ export const nodeTypes = {
   frame: Frame,
   // Not "output": React Flow has built-in styles for that name.
   code: OutputCard,
+  heading: Heading,
   notes: NotesCard,
 };

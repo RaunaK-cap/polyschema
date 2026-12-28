@@ -49,7 +49,7 @@ export function ChatThread({
           </EmptyMedia>
           <EmptyTitle className="text-base">What are you building?</EmptyTitle>
           <EmptyDescription className="text-sm">
-            Paste a Prisma schema or Postgres SQL to see it in every ORM.
+            Paste a Prisma schema or Postgres SQL to see it in ten ORMs and databases.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

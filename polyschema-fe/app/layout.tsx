@@ -24,7 +24,7 @@ const cormorant = Cormorant_Upright({
 export const metadata: Metadata = {
   title: "Polyschema",
   description:
-    "Paste a database schema and see it as Prisma, Drizzle and SQLAlchemy on one canvas.",
+    "Paste a database schema and see it in Prisma, Drizzle, Convex, Django, Rust, Go and more on one canvas.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

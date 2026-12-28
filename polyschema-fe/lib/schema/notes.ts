@@ -1,13 +1,4 @@
-import type { Column, Note, Schema, Table, TargetId } from "./types";
-
-type Match = { table: Table; column: Column };
-
-const list = (matches: Match[]) => {
-  const names = matches.map(({ table, column }) => `${table.name}.${column.name}`);
-  return names.length > 3
-    ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`
-    : names.join(", ");
-};
+import type { Note, Schema } from "./types";
 
 /** Problems in the schema itself, whichever ORM it moves to. */
 export function schemaNotes(schema: Schema): Note[] {
@@ -19,7 +10,7 @@ export function schemaNotes(schema: Schema): Note[] {
         level: "manual",
         table: table.name,
         title: `${table.name} has no primary key`,
-        detail: "SQLAlchemy can't map it, and Prisma needs a unique column. Add an id first.",
+        detail: "Most ORMs need one to find a row again. Add an id first.",
       });
     for (const column of table.columns) {
       if (!column.references) continue;
@@ -44,102 +35,4 @@ export function schemaNotes(schema: Schema): Note[] {
     }
   }
   return notes;
-}
-
-const OVERVIEW: Record<TargetId, [string, string][]> = {
-  prisma: [
-    ["Generated, fully typed client", "Queries are checked against this file, and nested reads are simple."],
-  ],
-  drizzle: [
-    ["No generate step", "The schema is TypeScript, and queries stay close to the SQL you'd write."],
-  ],
-  sqlalchemy: [
-    ["Fits FastAPI well", "It supports async sessions, and Alembic can write migrations from these models."],
-  ],
-};
-
-const DRAWBACK: Record<TargetId, [string, string]> = {
-  prisma: [
-    "Baseline an existing database",
-    "On Prisma 7, mark a first migration as applied with `prisma migrate resolve`, or it will try to create these tables again.",
-  ],
-  drizzle: [
-    "Pull before you push",
-    "On an existing database, run `drizzle-kit pull` first and compare it with this file.",
-  ],
-  sqlalchemy: [
-    "Migrations are separate",
-    "Set up Alembic, then run `alembic stamp head` on an existing database so it isn't recreated.",
-  ],
-};
-
-/** What to expect from one ORM, worked out from what the schema uses. */
-export function targetNotes(schema: Schema, target: TargetId): Note[] {
-  const all = schema.tables.flatMap((table) =>
-    table.columns.map((column) => ({ table, column }))
-  );
-  const notes: Note[] = OVERVIEW[target].map(([title, detail]) => ({
-    level: "good",
-    title,
-    detail,
-  }));
-  const add = (
-    level: Note["level"],
-    title: string,
-    matches: Match[],
-    detail: (names: string) => string
-  ) => {
-    if (matches.length) notes.push({ level, title, detail: detail(list(matches)) });
-  };
-
-  const unknown = all.filter(({ column }) => column.type.kind === "unknown");
-  const updated = all.filter(({ column }) => column.updatedAt);
-  const cuid = all.filter(({ column }) => column.default?.kind === "app-cuid");
-  const bigint = all.filter(({ column }) => column.type.kind === "bigint");
-
-  if (target === "prisma") {
-    notes.push({
-      level: "warning",
-      title: "Written for Prisma 7",
-      detail: "On Prisma 8, load this file with `prisma7Schema()` in prisma.config.ts, or move it to a contract.prisma file.",
-    });
-    add("manual", "Unsupported column types", unknown, (names) =>
-      `Read and write these with raw SQL: ${names}.`);
-    add("warning", "BigInt breaks JSON", bigint, (names) =>
-      `JSON.stringify can't handle the BigInt values in ${names}.`);
-  }
-  if (target === "drizzle") {
-    add("warning", "Custom column types", unknown, (names) =>
-      `Check the TypeScript type set for ${names}.`);
-    add("warning", "updatedAt lives in your app", updated, (names) =>
-      `Updates made through Drizzle change ${names}. Raw SQL doesn't.`);
-    add("warning", "Needs a cuid package", cuid, (names) =>
-      `Install @paralleldrive/cuid2 for ${names}. It makes cuid2 ids, which look different from Prisma's cuid().`);
-    add("warning", "BigInt breaks JSON", bigint, (names) =>
-      `JSON.stringify can't handle the BigInt values in ${names}.`);
-    if (all.some(({ column }) => column.references))
-      notes.push({
-        level: "warning",
-        title: "Relations aren't included",
-        detail: "Foreign keys are here. To use `db.query` with nested data, also define relations.",
-      });
-  }
-  if (target === "sqlalchemy") {
-    add("manual", "Column types to replace", unknown, (names) =>
-      `Written as Text so the file still loads: ${names}.`);
-    add("manual", "cuid() has no Python version built in", cuid, (names) =>
-      `Nothing sets ${names} now. Set the id yourself or add a cuid library.`);
-    add("warning", "updatedAt lives in your app", updated, (names) =>
-      `Updates made through SQLAlchemy change ${names}. Raw SQL doesn't.`);
-    if (all.some(({ column }) => column.references))
-      notes.push({
-        level: "warning",
-        title: "relationship() isn't included",
-        detail: "Foreign keys are here. Add relationship() where you want to load linked rows.",
-      });
-  }
-  const [title, detail] = DRAWBACK[target];
-  notes.push({ level: "warning", title, detail });
-  const order = { good: 0, manual: 1, warning: 2 };
-  return notes.sort((a, b) => order[a.level] - order[b.level]);
 }

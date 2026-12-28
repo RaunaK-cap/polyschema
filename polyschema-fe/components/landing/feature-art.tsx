@@ -72,11 +72,11 @@ function Specks({ places }: { places: [number, number][] }) {
 
 const TARGETS = [
   { x: 120, y: -118, start: -28, turn: 80, label: "P" },
-  { x: 142, y: -42, start: -8, turn: 98, label: "D" },
-  { x: 150, y: 36, start: 12, turn: 82, label: "S" },
+  { x: 142, y: -42, start: -8, turn: 98, label: "R" },
+  { x: 150, y: 36, start: 12, turn: 82, label: "C" },
 ];
 
-/** One schema goes in at the top, and three versions come out below. */
+/** One schema goes in at the top, and versions such as Prisma, Rust and Convex come out below. */
 export function TowerArt() {
   const wall = plate(0, 0, 0, 34, 6);
   const lid = plate(0, 0, 122, 34, 6);

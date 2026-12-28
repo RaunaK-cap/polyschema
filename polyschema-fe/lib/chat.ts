@@ -4,7 +4,7 @@ import {
   type UIMessage,
 } from "ai";
 import { answerAbout, type Reference } from "./schema/answer";
-import { convert, detectFormat } from "./schema/convert";
+import { convert, detectFormat, TARGETS } from "./schema/convert";
 import type { Conversion } from "./schema/types";
 
 export type ChatData = {
@@ -35,6 +35,13 @@ export function latestConversion(messages: ChatMessage[]) {
 
 /** A pasted schema replaces the canvas, so it is never a question about it. */
 export const hasSchema = (text: string) => detectFormat(text) !== null;
+
+/** Prints the SQL behind a schema that can't be read yet. The rest use `pg_dump`. */
+const SQL_COMMANDS: Record<string, string> = {
+  drizzle: "drizzle-kit export",
+  sqlalchemy: "alembic upgrade head --sql",
+  typeorm: "typeorm schema:log",
+};
 
 /**
  * Stands in for the backend: it converts the schema in the browser with fixed
@@ -75,10 +82,14 @@ export const chatTransport: ChatTransport<ChatMessage> = {
           );
           return;
         }
-        if (format === "drizzle" || format === "sqlalchemy") {
-          const label = format === "drizzle" ? "Drizzle" : "SQLAlchemy";
+        if (format !== "prisma" && format !== "sql") {
+          const label = TARGETS.find((item) => item.target === format)?.label;
           reply(
-            `That's a ${label} schema. I can write ${label}, but I can't read it yet. For now, paste the SQL it creates: \`${format === "drizzle" ? "drizzle-kit export" : "alembic upgrade head --sql"}\` prints it.`
+            `That's a ${label} schema. I can write ${label}, but I can't read it yet. For now, ${
+              format === "convex"
+                ? "paste a Prisma schema or Postgres SQL instead."
+                : `paste the SQL it creates: \`${SQL_COMMANDS[format] ?? "pg_dump --schema-only"}\` prints it.`
+            }`
           );
           return;
         }
@@ -103,7 +114,8 @@ export const chatTransport: ChatTransport<ChatMessage> = {
           status: "done",
         });
         step("write", {
-          label: `Wrote ${outputs.map((output) => output.label).join(", ")}`,
+          label: `Wrote ${count(outputs.length, "version")}`,
+          detail: `${new Set(outputs.map((output) => output.group)).size} languages`,
           status: "done",
         });
         writer.write({ type: "data-conversion", id: "conversion", data: conversion });
