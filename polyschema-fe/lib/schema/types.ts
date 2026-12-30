@@ -81,10 +81,9 @@ export type Table = {
 
 export type EnumType = { name: string; values: string[] };
 
-export type SourceFormat = "prisma" | "sql";
-
 export type Schema = {
-  source: SourceFormat;
+  /** What the user sent: "prisma", "sql", or the name the AI gave it. */
+  source: string;
   tables: Table[];
   enums: EnumType[];
 };

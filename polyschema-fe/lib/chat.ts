@@ -1,17 +1,23 @@
+import { createUIMessageStream, type ChatTransport, type UIMessage } from "ai";
 import {
-  createUIMessageStream,
-  type ChatTransport,
-  type UIMessage,
-} from "ai";
-import { answerAbout, type Reference } from "./schema/answer";
-import { convert, detectFormat, TARGETS } from "./schema/convert";
-import type { Conversion } from "./schema/types";
+  ApiError,
+  askAI,
+  MAX_HISTORY,
+  MAX_HISTORY_TEXT,
+  MAX_MESSAGE,
+  type ChatRequest,
+} from "./api";
+import { EXAMPLE_SCHEMA } from "./example-schema";
+import type { Reference } from "./schema/answer";
+import { detectFormat, readSchema, TARGETS } from "./schema/convert";
+import { missingFrom } from "./schema/notes";
+import type { ParseResult } from "./schema/types";
 
 export type ChatData = {
   /** One line of progress, shown above the reply. */
-  step: { label: string; detail?: string; status: "done" | "error" };
-  /** Everything the canvas needs to draw. */
-  conversion: Conversion;
+  step: { label: string; detail?: string; status: "running" | "done" | "error" };
+  /** The schema for the canvas, which writes the code from it. */
+  schema: ParseResult;
   /** On a user message: the part of the canvas it is about. */
   reference: Reference;
 };
@@ -27,38 +33,58 @@ export const messageReference = (message: ChatMessage) =>
   message.parts.find((part) => part.type === "data-reference")?.data;
 
 /** The newest reply that carries a schema decides what the canvas shows. */
-export function latestConversion(messages: ChatMessage[]) {
+export function latestSchema(messages: ChatMessage[]) {
   for (const message of messages.toReversed())
     for (const part of message.parts)
-      if (part.type === "data-conversion") return { id: message.id, data: part.data };
+      if (part.type === "data-schema") return { id: message.id, data: part.data };
 }
 
 /** A pasted schema replaces the canvas, so it is never a question about it. */
 export const hasSchema = (text: string) => detectFormat(text) !== null;
 
-/** Prints the SQL behind a schema that can't be read yet. The rest use `pg_dump`. */
-const SQL_COMMANDS: Record<string, string> = {
-  drizzle: "drizzle-kit export",
-  sqlalchemy: "alembic upgrade head --sql",
-  typeorm: "typeorm schema:log",
-};
+function requestFor(messages: ChatMessage[]): ChatRequest {
+  const message = messages[messages.length - 1];
+  const reference = messageReference(message);
+  return {
+    message: messageText(message),
+    history: messages
+      .slice(0, -1)
+      .map((past) => ({
+        role: past.role === "user" ? ("user" as const) : ("assistant" as const),
+        text: messageText(past).slice(0, MAX_HISTORY_TEXT),
+      }))
+      .filter((past) => past.text)
+      .slice(-MAX_HISTORY),
+    currentSchema: latestSchema(messages)?.data.schema,
+    selected:
+      reference?.kind === "table"
+        ? `the table ${reference.table}`
+        : reference?.kind === "output"
+          ? `the ${reference.label} code`
+          : reference?.label,
+  };
+}
 
-/**
- * Stands in for the backend: it converts the schema in the browser with fixed
- * rules, and no AI. To use FastAPI, replace this with
- * `new DefaultChatTransport({ api: "<backend>/chat" })` and stream the same
- * `data-step` and `data-conversion` parts. User messages can carry a
- * `data-reference` part, which says what the question is about.
- */
+/** Prisma and Postgres SQL can be read here too, so they still work without AI. */
+function readHere(text: string): ParseResult | null {
+  const format = detectFormat(text);
+  if (format !== "prisma" && format !== "sql") return null;
+  try {
+    const result = readSchema(text, format);
+    return result.schema.tables.length ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends each message to the backend, and turns its answer into parts of a reply. */
 export const chatTransport: ChatTransport<ChatMessage> = {
-  async sendMessages({ messages }) {
-    const message = messages[messages.length - 1];
-    const text = messageText(message);
-    const current = latestConversion(messages)?.data;
+  async sendMessages({ messages, abortSignal }) {
+    const text = messageText(messages[messages.length - 1]);
 
     return createUIMessageStream<ChatMessage>({
-      onError: () => "I couldn't read that schema. Check it for a missing bracket.",
-      execute({ writer }) {
+      onError: () => "Something went wrong. Try again.",
+      async execute({ writer }) {
         const reply = (delta: string) => {
           writer.write({ type: "text-start", id: "reply" });
           writer.write({ type: "text-delta", id: "reply", delta });
@@ -66,73 +92,52 @@ export const chatTransport: ChatTransport<ChatMessage> = {
         };
         const step = (id: string, data: ChatData["step"]) =>
           writer.write({ type: "data-step", id, data });
+        const show = (result: ParseResult) => {
+          const { tables } = result.schema;
+          const links = tables.flatMap((table) => table.columns).filter((column) => column.references);
+          step("read", {
+            label: `Drew ${count(tables.length, "table")}`,
+            detail: count(links.length, "relation"),
+            status: "done",
+          });
+          step("write", { label: `Wrote ${count(TARGETS.length, "version")}`, status: "done" });
+          writer.write({ type: "data-schema", id: "schema", data: result });
+        };
 
-        const format = detectFormat(text);
-        if (!format && current) {
-          const reference = messageReference(message) ?? {
-            kind: "schema",
-            label: "Your schema",
-          };
-          reply(answerAbout(reference, text, current));
+        const local = readHere(text);
+        // The example never changes, so it doesn't need to use up an AI message.
+        if (local && text === EXAMPLE_SCHEMA) {
+          show(local);
+          reply("Here's an example: a small task app. Ask me to change it, or paste your own schema.");
           return;
         }
-        if (!format) {
+
+        try {
+          if (text.length > MAX_MESSAGE)
+            throw new ApiError(
+              `That message is too long for the AI. The limit is ${MAX_MESSAGE.toLocaleString("en")} characters.`
+            );
+          step("ask", { label: "Thinking", status: "running" });
+          const answer = await askAI(requestFor(messages), abortSignal);
+          step("ask", { label: "Asked the AI", status: "done" });
+          if (answer.schema)
+            show({
+              schema: answer.schema,
+              notes: [...(local ? missingFrom(answer.schema, local.schema) : []), ...answer.notes],
+            });
+          reply(answer.reply);
+        } catch (error) {
+          // Nothing can be added to a reply after the user stops it.
+          if (abortSignal?.aborted) return;
+          if (!(error instanceof ApiError)) throw error;
+          step("ask", { label: "The AI didn't answer", status: "error" });
+          if (local) show(local);
           reply(
-            "I need a schema to work from. Paste a Prisma schema or Postgres CREATE TABLE statements. You can describe your project in the same message."
+            local
+              ? `${error.message}\n\nI read this schema without AI instead, so there are fewer notes.`
+              : error.message
           );
-          return;
         }
-        if (format !== "prisma" && format !== "sql") {
-          const label = TARGETS.find((item) => item.target === format)?.label;
-          reply(
-            `That's a ${label} schema. I can write ${label}, but I can't read it yet. For now, ${
-              format === "convex"
-                ? "paste a Prisma schema or Postgres SQL instead."
-                : `paste the SQL it creates: \`${SQL_COMMANDS[format] ?? "pg_dump --schema-only"}\` prints it.`
-            }`
-          );
-          return;
-        }
-
-        const conversion = convert(text, format);
-        const { schema, notes, outputs } = conversion;
-        if (schema.tables.length === 0) {
-          reply("I found no complete tables in that. Check it for a missing bracket.");
-          return;
-        }
-
-        const columns = schema.tables.flatMap((table) => table.columns);
-        const relations = columns.filter((column) => column.references);
-        step("read", {
-          label: `Read ${format === "prisma" ? "Prisma schema" : "Postgres SQL"}`,
-          detail: count(schema.tables.length, "table"),
-          status: "done",
-        });
-        step("relations", {
-          label: "Mapped relations",
-          detail: String(relations.length),
-          status: "done",
-        });
-        step("write", {
-          label: `Wrote ${count(outputs.length, "version")}`,
-          detail: `${new Set(outputs.map((output) => output.group)).size} languages`,
-          status: "done",
-        });
-        writer.write({ type: "data-conversion", id: "conversion", data: conversion });
-
-        const manual = notes.filter((note) => note.level === "manual").length;
-        const warnings = notes.filter((note) => note.level === "warning").length;
-        const issues = [
-          manual && `${count(manual, "item")} to fix by hand`,
-          warnings && count(warnings, "warning"),
-        ].filter(Boolean);
-        reply(
-          `Your ${count(schema.tables.length, "table")} and ${count(columns.length, "column")} are on the canvas, with each version below them. ${
-            issues.length
-              ? `The schema has ${issues.join(" and ")}, listed beside your tables.`
-              : "I found no problems in the schema itself."
-          }`
-        );
       },
     });
   },

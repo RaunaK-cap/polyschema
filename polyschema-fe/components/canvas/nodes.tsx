@@ -249,7 +249,7 @@ const NotesCard = memo(function NotesCard({ data }: NodeProps<NotesNode>) {
       style={{ maxHeight: data.maxHeight }}
     >
       <div className="px-5 font-display text-[1.75rem] leading-none font-medium">
-        Check in your schema
+        Notes on your schema
       </div>
       <div className="nowheel min-h-0 overflow-y-auto px-5 pb-5">
         <NoteList notes={data.notes} large />

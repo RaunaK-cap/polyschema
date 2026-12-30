@@ -12,7 +12,7 @@ import { schemaNotes } from "./notes";
 import { parsePrisma } from "./parse/prisma";
 import { parseSql } from "./parse/sql";
 import { targetNotes } from "./target-notes";
-import type { Conversion, Output, Schema, TargetId } from "./types";
+import type { Conversion, Output, ParseResult, Schema, TargetId } from "./types";
 
 type Target = Omit<Output, "code" | "notes"> & {
   generate: (schema: Schema) => string;
@@ -104,7 +104,7 @@ export const TARGETS: Target[] = [
 
 type Unread = Exclude<TargetId, "prisma" | "postgres">;
 
-/** How to spot the formats that can be written but not read yet. */
+/** How to spot the formats that only the AI can read. */
 const UNREAD: [Unread, RegExp][] = [
   ["drizzle", /\b(pg|mysql|sqlite)Table\s*\(/],
   ["typeorm", /\bfrom\s+["']typeorm["']|@PrimaryGeneratedColumn\s*\(/],
@@ -126,15 +126,17 @@ export function detectFormat(text: string): Detected {
   return null;
 }
 
-export function convert(text: string, format: "prisma" | "sql"): Conversion {
-  const { schema, notes } = format === "prisma" ? parsePrisma(text) : parseSql(text);
-  return {
-    schema,
-    notes: [...notes, ...schemaNotes(schema)],
-    outputs: TARGETS.map(({ generate, ...target }) => ({
-      ...target,
-      code: generate(schema),
-      notes: targetNotes(schema, target.target),
-    })),
-  };
-}
+/** Reads a schema with fixed rules, and no AI. */
+export const readSchema = (text: string, format: "prisma" | "sql") =>
+  format === "prisma" ? parsePrisma(text) : parseSql(text);
+
+/** Everything the canvas shows for one schema. */
+export const convert = ({ schema, notes }: ParseResult): Conversion => ({
+  schema,
+  notes: [...notes, ...schemaNotes(schema)],
+  outputs: TARGETS.map(({ generate, ...target }) => ({
+    ...target,
+    code: generate(schema),
+    notes: targetNotes(schema, target.target),
+  })),
+});

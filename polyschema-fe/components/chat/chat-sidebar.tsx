@@ -8,6 +8,7 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar";
+import { useAiMessagesLeft } from "@/hooks/use-ai-messages-left";
 import type { ChatMessage } from "@/lib/chat";
 import type { Reference } from "@/lib/schema/answer";
 import { ChatThread } from "./chat-thread";
@@ -20,6 +21,7 @@ export function ChatSidebar({
   reference,
   onRemoveReference,
   onSend,
+  onStop,
 }: {
   messages: ChatMessage[];
   busy: boolean;
@@ -27,7 +29,9 @@ export function ChatSidebar({
   reference: Reference | null;
   onRemoveReference: () => void;
   onSend: (text: string) => void;
+  onStop: () => void;
 }) {
+  const left = useAiMessagesLeft(busy);
   return (
     <Sidebar variant="inset">
       <SidebarHeader className="px-2 py-1.5">
@@ -52,9 +56,11 @@ export function ChatSidebar({
           reference={reference}
           onRemoveReference={onRemoveReference}
           onSend={onSend}
+          onStop={onStop}
         />
         <p className="px-1 text-xs text-muted-foreground/70">
-          Converted in your browser. AI isn&apos;t connected yet.
+          AI can make mistakes.
+          {left !== null && ` ${left} ${left === 1 ? "message" : "messages"} left today.`}
         </p>
       </SidebarFooter>
     </Sidebar>

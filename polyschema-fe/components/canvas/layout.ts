@@ -68,6 +68,13 @@ const COLORS = [
   "#0ea5c6",
 ];
 
+/** Nicer names for some sources. */
+const SOURCES: Record<string, string> = {
+  prisma: "Prisma",
+  sql: "Postgres SQL",
+  description: "Designed for you",
+};
+
 const heightOf = (table: Table) => HEADER_HEIGHT + table.columns.length * ROW_HEIGHT + 2;
 const enumHeight = (type: EnumType) => HEADER_HEIGHT + type.values.length * ENUM_ROW + 12;
 
@@ -261,7 +268,7 @@ export function layout({ schema, notes, outputs }: Conversion) {
     data: {
       label: "Your schema",
       detail: [
-        schema.source === "prisma" ? "Prisma" : "Postgres SQL",
+        SOURCES[schema.source.toLowerCase()] ?? schema.source,
         plural(schema.tables.length, "table"),
         plural(edges.length, "relation"),
       ].join(" · "),

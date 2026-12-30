@@ -2,7 +2,12 @@
 
 import "@/components/dither-surface.css";
 import * as React from "react";
-import { CircleAlertIcon, CircleCheckIcon, MessageCircleDashedIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  LoaderCircleIcon,
+  MessageCircleDashedIcon,
+} from "lucide-react";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   Empty,
@@ -49,7 +54,7 @@ export function ChatThread({
           </EmptyMedia>
           <EmptyTitle className="text-base">What are you building?</EmptyTitle>
           <EmptyDescription className="text-sm">
-            Paste a Prisma schema or Postgres SQL to see it in ten ORMs and databases.
+            Describe your app, or paste a schema in any format, to see it in ten ORMs and databases.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -67,7 +72,7 @@ export function ChatThread({
                 {message.role === "user" ? (
                   <UserMessage message={message} />
                 ) : (
-                  <AssistantMessage message={message} />
+                  <AssistantMessage message={message} active={busy && message === messages.at(-1)} />
                 )}
               </MessageScrollerItem>
             ))}
@@ -110,8 +115,16 @@ function UserMessage({ message }: { message: ChatMessage }) {
   );
 }
 
-function AssistantMessage({ message }: { message: ChatMessage }) {
-  const steps = message.parts.filter((part) => part.type === "data-step");
+function AssistantMessage({ message, active }: { message: ChatMessage; active: boolean }) {
+  const steps = message.parts
+    .filter((part) => part.type === "data-step")
+    // A step still running in a finished reply means the user stopped it.
+    .map(({ id, data }) => ({
+      id,
+      ...(data.status === "running" && !active
+        ? { label: "Stopped", detail: undefined, status: "error" as const }
+        : data),
+    }));
   const reply = messageText(message);
 
   return (
@@ -122,14 +135,20 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
             {steps.map((step) => (
               <TraceLine
                 key={step.id}
-                status={step.data.status === "error" ? "error" : undefined}
+                status={step.status === "done" ? undefined : step.status}
               >
                 <TraceIcon className="[&_svg]:size-3.5!">
-                  {step.data.status === "error" ? <CircleAlertIcon /> : <CircleCheckIcon />}
+                  {step.status === "error" ? (
+                    <CircleAlertIcon />
+                  ) : step.status === "running" ? (
+                    <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <CircleCheckIcon />
+                  )}
                 </TraceIcon>
-                <TraceTitle>{step.data.label}</TraceTitle>
-                {step.data.detail && (
-                  <TraceDescription>{step.data.detail}</TraceDescription>
+                <TraceTitle>{step.label}</TraceTitle>
+                {step.detail && (
+                  <TraceDescription>{step.detail}</TraceDescription>
                 )}
               </TraceLine>
             ))}

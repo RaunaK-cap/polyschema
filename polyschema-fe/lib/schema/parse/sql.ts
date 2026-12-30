@@ -182,7 +182,7 @@ export function parseSql(source: string): ParseResult {
   // A description can come before the SQL. Cut it off before looking for quotes,
   // because an apostrophe in it would read as the start of a string.
   const start = source.search(
-    /^[ \t]*(create|alter)\s+(unlogged|unique|table|type|index)\b/im
+    /^[ \t]*(create|alter)\s+(unlogged|unique|table|type|index)\b|(?<!--.*)\bcreate\s+(unlogged\s+)?table\s+[^;(]+\(/im
   );
   const statements = split(stripComments(source.slice(Math.max(0, start))), ";");
   const findTable = (raw: string) =>

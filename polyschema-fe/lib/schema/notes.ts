@@ -36,3 +36,30 @@ export function schemaNotes(schema: Schema): Note[] {
   }
   return notes;
 }
+
+/** Compares the AI's schema with the one read by fixed rules, in case it lost something. */
+export function missingFrom(schema: Schema, original: Schema): Note[] {
+  const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const tables = new Map(
+    schema.tables.map((table) => [
+      key(table.name),
+      new Set(table.columns.map((column) => key(column.name))),
+    ])
+  );
+  const missing = original.tables.flatMap((table) => {
+    const columns = tables.get(key(table.name));
+    if (!columns) return [table.name];
+    return table.columns
+      .filter((column) => !columns.has(key(column.name)))
+      .map((column) => `${table.name}.${column.name}`);
+  });
+  if (!missing.length) return [];
+  const names = missing.slice(0, 8).join(", ");
+  return [
+    {
+      level: "manual",
+      title: "Compare this with what you pasted",
+      detail: `These aren't in the AI's version: ${names}${missing.length > 8 ? ` and ${missing.length - 8} more` : ""}.`,
+    },
+  ];
+}

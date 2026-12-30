@@ -11,9 +11,11 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import {
   chatTransport,
   hasSchema,
-  latestConversion,
+  latestSchema,
   type ChatMessage,
 } from "@/lib/chat";
+import { loadChat, saveChat } from "@/lib/saved-chat";
+import { convert } from "@/lib/schema/convert";
 import { EXAMPLE_SCHEMA } from "@/lib/example-schema";
 import type { Reference } from "@/lib/schema/answer";
 import { takePendingMessage } from "@/lib/pending-message";
@@ -21,10 +23,12 @@ import { DotPanelIcon } from "./dot-panel-icon";
 import { ExportMenu } from "./export-menu";
 
 export function Workspace() {
-  const { messages, sendMessage, setMessages, status, error, clearError } =
+  const { messages, sendMessage, setMessages, status, stop, error, clearError } =
     useChat<ChatMessage>({ id: "workspace", transport: chatTransport });
   const busy = status === "submitted" || status === "streaming";
-  const conversion = latestConversion(messages);
+  const latest = latestSchema(messages);
+  const source = latest?.data;
+  const conversion = React.useMemo(() => (source ? convert(source) : undefined), [source]);
   const [reference, setReference] = React.useState<Reference | null>(null);
   const references = React.useMemo(() => ({ reference, setReference }), [reference]);
 
@@ -40,17 +44,23 @@ export function Workspace() {
     });
   }
 
-  // Sends what was typed on the landing page.
-  const sendPending = React.useEffectEvent(() => {
+  // Opens the last chat, then sends what was typed on the landing page.
+  const start = React.useEffectEvent(() => {
+    const saved = loadChat();
+    if (saved.length) setMessages(saved);
     const pending = takePendingMessage();
     if (pending) send(pending);
   });
   React.useEffect(() => {
     // useChat cancels its request if React remounts the page, which happens in
     // development. Waiting a tick means only the mount that stays sends it.
-    const timer = setTimeout(() => sendPending());
+    const timer = setTimeout(() => start());
     return () => clearTimeout(timer);
   }, []);
+  React.useEffect(() => {
+    // An empty list may only mean that the last chat hasn't been opened yet.
+    if (!busy && messages.length) saveChat(messages);
+  }, [busy, messages]);
 
   return (
     <SidebarProvider
@@ -66,6 +76,7 @@ export function Workspace() {
         reference={reference}
         onRemoveReference={() => setReference(null)}
         onSend={send}
+        onStop={() => void stop()}
       />
       <SidebarInset className="min-w-0 overflow-hidden border">
         {/* These float over the canvas, so it can use the full height. */}
@@ -82,13 +93,14 @@ export function Workspace() {
                 disabled={busy}
                 onClick={() => {
                   setMessages([]);
+                  saveChat([]);
                   setReference(null);
                   clearError();
                 }}
               >
                 Start over
               </DitherButton>
-              <ExportMenu outputs={conversion.data.outputs} />
+              <ExportMenu outputs={conversion.outputs} />
             </>
           )}
         </div>
@@ -96,8 +108,8 @@ export function Workspace() {
           {/* A new schema remounts the canvas, so it lays out and fits again. */}
           <ReferenceProvider value={references}>
             <SchemaCanvas
-              key={conversion?.id ?? "empty"}
-              conversion={conversion?.data}
+              key={latest?.id ?? "empty"}
+              conversion={conversion}
               onTryExample={() => send(EXAMPLE_SCHEMA)}
             />
           </ReferenceProvider>

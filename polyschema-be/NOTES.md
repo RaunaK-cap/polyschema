@@ -74,6 +74,31 @@ finishes. This is the most common FastAPI mistake.
 
 **`with closing(connect()) as db`** closes the database even if an error happens.
 
+### Why is there a database at all?
+
+Only to **count**. `usage.db` has one table with one row per visitor per day:
+
+| day | visitor | messages | cost |
+|---|---|---|---|
+| 2026-12-30 | 203.0.113.7 | 3 | 0.0066 |
+
+It never holds schemas, chats or accounts. The chat is saved in the visitor's own browser.
+
+- **Why not a Python variable?** `used = {}` is empty again after every restart, so
+  the daily budget would start again too.
+- **Why SQLite?** It is one file, it comes with Python, and there is nothing to
+  install or start. It can also lock itself, so two requests can't both take the last message.
+- **Why not SQLAlchemy?** One table with a few short queries doesn't need it. Use it
+  when you add accounts and saved projects.
+
+The life of one message:
+
+| Function | What happens to the row |
+|---|---|
+| `reserve` | messages +1, cost + the highest it could be |
+| `settle` | cost is changed to the real one |
+| `refund` | both are undone, because OpenAI was never called |
+
 ## 5. Edge cases
 
 | What can happen | What we do |
@@ -84,6 +109,7 @@ finishes. This is the most common FastAPI mistake.
 | It is wrong twice | `502`. We never send a broken schema |
 | The answer is cut off because it is too long | `502`, asking for a smaller schema |
 | The AI refuses to answer | `output_parsed` is `None`, so `502` |
+| The user presses Stop | The website stops waiting, but OpenAI finishes, so the message still counts |
 | The key is missing | `503`, and the message isn't counted |
 | Two requests want the last message together | `BEGIN IMMEDIATE` lets one in at a time |
 | A request starts before midnight and ends after | `reserve` returns the day, so the right day is updated |

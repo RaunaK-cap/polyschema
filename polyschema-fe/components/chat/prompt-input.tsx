@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpIcon, FileCodeIcon, PlusIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, FileCodeIcon, PlusIcon, SquareIcon, XIcon } from "lucide-react";
 import {
   Attachment,
   AttachmentAction,
@@ -28,11 +28,13 @@ export function PromptInput({
   reference,
   onRemoveReference,
   onSend,
+  onStop,
 }: {
   busy: boolean;
   reference: Reference | null;
   onRemoveReference: () => void;
   onSend: (text: string) => void;
+  onStop: () => void;
 }) {
   const [text, setText] = React.useState("");
   const [file, setFile] = React.useState<SchemaFile | null>(null);
@@ -74,7 +76,7 @@ export function PromptInput({
       <input
         ref={fileRef}
         type="file"
-        accept=".prisma,.sql,.txt"
+        accept=".prisma,.sql,.txt,.ts,.js,.py,.rs,.go"
         className="sr-only"
         tabIndex={-1}
         aria-label="Schema file"
@@ -134,22 +136,36 @@ export function PromptInput({
           }}
           rows={1}
           placeholder={
-            reference ? `Ask about ${reference.label}` : "Describe it and paste a schema"
+            reference ? `Ask about ${reference.label}` : "Describe your app or paste a schema"
           }
           aria-label="Message"
           className="max-h-40 min-h-0 scrollbar-none px-2 py-2.75 text-sm placeholder:text-muted-foreground/60 md:text-sm"
         />
         <InputGroupAddon align="inline-end" className="pb-2">
-          <InputGroupButton
-            type="submit"
-            size="icon-xs"
-            variant="default"
-            className="rounded-full"
-            aria-label="Send"
-            disabled={!canSend}
-          >
-            <ArrowUpIcon />
-          </InputGroupButton>
+          {busy ? (
+            <InputGroupButton
+              key="stop"
+              size="icon-xs"
+              variant="default"
+              className="rounded-full"
+              aria-label="Stop"
+              onClick={onStop}
+            >
+              <SquareIcon className="size-2.5! fill-current" />
+            </InputGroupButton>
+          ) : (
+            <InputGroupButton
+              key="send"
+              type="submit"
+              size="icon-xs"
+              variant="default"
+              className="rounded-full"
+              aria-label="Send"
+              disabled={!canSend}
+            >
+              <ArrowUpIcon />
+            </InputGroupButton>
+          )}
         </InputGroupAddon>
       </InputGroup>
       {error && (
