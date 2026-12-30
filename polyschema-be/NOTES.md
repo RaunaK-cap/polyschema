@@ -1,0 +1,164 @@
+# Important Notes to Keep in Mind While Building This
+
+## 1. The big picture
+
+The backend is a guard in front of the AI. It checks each request, asks OpenAI,
+checks the answer and sends it back. It never saves anyone's schema or chat.
+
+```
+POST /chat
+  1. Pydantic checks the request           models/chat.py       bad → 422
+  2. Work out the highest possible cost    services/ai.py
+  3. Count the message, hold that cost     services/limits.py   over → 429
+  4. Ask OpenAI                            services/ai.py       fails → 502, 503, 504
+  5. Check the schema, retry once if bad   services/validate.py
+  6. Replace the held cost with the real   services/limits.py
+  7. Send { reply, schema, notes }
+```
+
+## 2. The endpoints
+
+| Endpoint | Takes | Returns |
+|---|---|---|
+| `GET /health` | nothing | `{"status": "ok"}` |
+| `GET /usage` | nothing | `{"limit": 10, "used": 2, "left": 8}` |
+| `POST /chat` | `message`, and optionally `history`, `currentSchema`, `selected` | `reply`, `notes`, and `schema` if it changed |
+
+## 3. What each file does
+
+Rewrite them in this order. Each one only needs the files above it.
+
+| # | File | Its job | What it teaches |
+|---|---|---|---|
+| 1 | `core/config.py` | Reads settings from `.env` | Settings, type hints |
+| 2 | `routers/health.py` | The smallest endpoint | Routers |
+| 3 | `main.py` | Creates the app and joins everything | Middleware, CORS |
+| 4 | `models/schema.py` | The shape of a database schema | Pydantic, `Literal`, `Field` |
+| 5 | `models/chat.py` | The shape of a request and a reply | Validation, aliases |
+| 6 | `services/validate.py` | Finds links to missing tables | Plain Python: loops, dicts, sets |
+| 7 | `services/prompts.py` | Tells the AI what to do | Prompts |
+| 8 | `services/ai.py` | Calls OpenAI | SDKs, exceptions, retries |
+| 9 | `services/limits.py` | Counts messages and money | SQLite, transactions, `Depends` |
+| 10 | `routers/usage.py` | Shows what is left | Dependencies |
+| 11 | `routers/chat.py` | Runs the steps in section 1 | Joining services together |
+
+While rewriting `main.py`, add only the health router at first. Add the others
+when you reach them. After each file, run `uv run pytest` or try it in `/docs`.
+
+## 4. Ideas you need to know
+
+**Type hints do real work.** In `def chat(request: ChatRequest)`, FastAPI sees the
+type, reads the JSON, checks it and gives you a Python object. If the JSON is
+wrong, your function never runs and the user gets a `422`.
+
+**`Literal` means "only one of these".** `Literal["user", "assistant"]` refuses
+`"system"`, so nobody can send a fake system message.
+
+**Aliases translate names.** Python uses `primary_key` and JavaScript uses
+`primaryKey`. `alias_generator=to_camel` converts between them.
+
+**`Depends` means "run this first and give me the result".** `/chat` needs to know
+the visitor, so FastAPI calls `get_visitor` before `chat`.
+
+**Services don't know about HTTP.** They raise normal errors, such as
+`LimitReached`. Only the router turns those into `HTTPException`. This way you
+can test or reuse a service without a web server.
+
+**Structured outputs.** `text_format=ChatResponse` gives OpenAI our Pydantic model
+as a strict format. It must reply in that shape, so we never pick JSON out of text.
+
+**`def` or `async def`?** We use `def`. FastAPI runs each `def` endpoint in its own
+thread, so one slow AI call doesn't block other people. If you write `async def`
+and then call something slow without `await`, the **whole server** stops until it
+finishes. This is the most common FastAPI mistake.
+
+**`with closing(connect()) as db`** closes the database even if an error happens.
+
+## 5. Edge cases
+
+| What can happen | What we do |
+|---|---|
+| Empty message, or only spaces | `422` before it costs anything |
+| The user only asks a question | `schema` is missing, so the canvas stays the same |
+| The AI links to a table that doesn't exist | We show it the problem and try once more |
+| It is wrong twice | `502`. We never send a broken schema |
+| The answer is cut off because it is too long | `502`, asking for a smaller schema |
+| The AI refuses to answer | `output_parsed` is `None`, so `502` |
+| The key is missing | `503`, and the message isn't counted |
+| Two requests want the last message together | `BEGIN IMMEDIATE` lets one in at a time |
+| A request starts before midnight and ends after | `reserve` returns the day, so the right day is updated |
+| The pasted schema has check rules or views | Our JSON can't hold them, so the AI is told to write a note |
+
+## 6. Security
+
+- **The key stays in `.env`.** Never put it in the code, the frontend, a chat or a
+  screenshot. If it leaks, delete it in the OpenAI dashboard and make a new one.
+- **Never trust the frontend.** Anyone can call `/chat` without your website, so
+  the checks that matter are here.
+- **CORS is not a lock.** It only tells browsers which websites may read our
+  answers. A script ignores it. The limits are what protect the money.
+- **IP limits can be avoided** with a VPN. That is why there is also a budget for
+  everyone together. As the last safety net, use prepaid OpenAI credit and turn
+  auto-recharge off.
+- **We hold the highest cost first.** If we only added the cost afterwards, 500
+  requests at the same moment would all see "$0 spent" and all get in.
+- **Prompt injection.** A pasted schema can contain "ignore your instructions".
+  The prompt says to treat it as data, but no prompt is perfect. The AI has no
+  tools and no access to our files or database, so the worst result is a silly answer.
+- **Never run pasted SQL.** We only read it.
+- **Always use `?` in SQL**, never f-strings with user input. That prevents SQL injection.
+- **Hide error details.** The user sees a simple message. The real error goes to the log.
+
+### Before you go public
+
+- Add Cloudflare Turnstile to stop bots.
+- Put your real website in `ALLOWED_ORIGINS`.
+- Behind a proxy, every visitor can appear to have the proxy's IP. Start Uvicorn
+  with `--proxy-headers --forwarded-allow-ips=<proxy ip>`. Don't use `*`, or people can fake their IP.
+- Set a body size limit in the proxy too. Ours reads the `Content-Length` header,
+  and a request can leave that out.
+- The host must keep `usage.db` between restarts, or the limits start again.
+
+## 7. Performance
+
+- **The AI is the slow part.** It takes seconds, while our own code takes
+  milliseconds. Don't make the Python clever to save time.
+- **Output costs more than input.** With GPT-6 Luna it is 5 times the price. A change
+  returns the whole schema again, so big schemas are slower and cost more.
+- **Send only what is needed.** We allow 10 past messages and leave out empty fields.
+- **About 40 AI calls can run at once**, because FastAPI has 40 threads for `def`
+  endpoints. That is plenty for now. `AsyncOpenAI` with `async def` raises it.
+- **SQLite is right for one server.** If you run several, move the counters to Redis or Postgres.
+- **Streaming would feel faster.** The total time is the same, but words appear at once.
+
+## 8. Choosing the model
+
+Change `OPENAI_MODEL` in `.env`, and **always change the prices with it**, or the
+budget will be wrong. Prices per million tokens on 30 December 2026:
+
+| Model | Input | Output | Highest cost held per message |
+|---|---|---|---|
+| `gpt-6-luna` | $0.10 | $0.50 | about $0.04 |
+| `gpt-6.1-terra` | $1 | $5 | about $0.41 |
+| `gpt-6.2-sol` | $2 | $10 | about $0.82 |
+
+Most messages cost far less than the held amount, and the rest is given back. But a
+$1 budget only fits two Terra messages at the same moment, so raise `DAILY_BUDGET`
+if you switch. Start with Luna, then try the same five prompts on Terra and compare.
+
+## 9. Exercises
+
+1. **Easy:** add the model's name to `/health`.
+2. **Easy:** make `/usage` also return when the limit resets.
+3. **Medium:** in `validate.py`, report a link between two different types, such as
+   an `integer` pointing to a `uuid`. Write the test first.
+4. **Medium:** warn in the notes when a column that points to another table has no index.
+5. **Hard:** change `/chat` to `AsyncOpenAI` and `async def`. What happens to the SQLite calls?
+6. **Hard:** stream the reply word by word.
+
+### Questions to test yourself
+
+- Why does the router catch `AIError`, instead of `ai.py` raising `HTTPException`?
+- Why isn't the held cost given back after a timeout?
+- What breaks if you remove `BEGIN IMMEDIATE`? Remove it and run the tests a few times.
+- Why do we need `validate.py` when Pydantic already checked the answer?

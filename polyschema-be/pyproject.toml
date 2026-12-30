@@ -9,6 +9,8 @@ authors = [
 requires-python = ">=3.15"
 dependencies = [
     "fastapi[standard]>=0.169.0",
+    "openai>=3.76.1",
+    "pydantic-settings>=2.16.4",
 ]
 
 [project.scripts]
@@ -17,3 +19,11 @@ polyschema-be = "polyschema_be:main"
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.pyrefly]
+python-interpreter-path = ".venv/bin/python"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
