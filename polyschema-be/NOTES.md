@@ -139,7 +139,7 @@ The life of one message:
 
 ### Before you go public
 
-Follow [DEPLOY.md](../DEPLOY.md). These settings matter most:
+These settings matter most:
 
 - `TURNSTILE_SECRET` turns on the bot check.
 - `ALLOWED_ORIGINS` must be your real website.

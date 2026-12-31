@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // Without this, the live site would look for the backend on each visitor's own computer.
 if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL)
-  throw new Error("Set NEXT_PUBLIC_API_URL to the backend's address. See DEPLOY.md.");
+  throw new Error("Set NEXT_PUBLIC_API_URL to the backend's address.");
 
 const nextConfig: NextConfig = {
   /* config options here */
