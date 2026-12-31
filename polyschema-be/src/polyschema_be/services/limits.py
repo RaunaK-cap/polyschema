@@ -27,6 +27,9 @@ class LimitReached(Exception):
 def get_visitor(request: Request) -> str:
     """Tells visitors apart by their IP address."""
     host = request.client.host if request.client else "unknown"
+    # Only read this header when we chose it, because anyone can send a fake one.
+    if settings.client_ip_header:
+        host = request.headers.get(settings.client_ip_header, host)
     try:
         address = ip_address(host)
     except ValueError:

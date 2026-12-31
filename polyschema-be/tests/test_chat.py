@@ -7,6 +7,7 @@ from openai import APIConnectionError, APITimeoutError
 
 from conftest import blog
 from polyschema_be.core.config import settings
+from polyschema_be.services import turnstile
 
 REQUEST = httpx2.Request("POST", "https://api.openai.com")
 
@@ -138,3 +139,45 @@ def test_only_our_website_is_allowed(client):
 
     assert allowed("http://localhost:3000") == "http://localhost:3000"
     assert allowed("https://evil.example") is None
+
+
+@pytest.fixture
+def cloudflare(monkeypatch):
+    """Turns the bot check on. Only the token "good" passes."""
+
+    def post(_, json, timeout):
+        assert json["secret"] == "shh"
+        if json["response"] == "offline":
+            raise httpx2.ConnectError("no network")
+        return httpx2.Response(200, json={"success": json["response"] == "good"})
+
+    monkeypatch.setattr(settings, "turnstile_secret", type(settings.turnstile_secret)("shh"))
+    monkeypatch.setattr(turnstile.httpx2, "post", post)
+
+
+@pytest.mark.parametrize("token", [None, "bad", "offline"])
+def test_bots_never_reach_the_ai(client, fake_openai, cloudflare, token):
+    response = client.post("/chat", json={"message": "hi", "humanToken": token})
+    assert response.status_code == 403
+    assert fake_openai.calls == []
+    assert client.get("/usage").json()["used"] == 0
+
+
+def test_humans_reach_the_ai(client, fake_openai, cloudflare):
+    fake_openai.answers.append(answer())
+    response = client.post("/chat", json={"message": "hi", "humanToken": "good"})
+    assert response.status_code == 200
+
+
+def test_visitor_ip_header(client, fake_openai, monkeypatch):
+    fake_openai.answers += [answer()] * 2
+    first, second = {"X-Real-IP": "1.1.1.1"}, {"X-Real-IP": "2.2.2.2"}
+
+    # Until we choose the header, a fake one changes nothing.
+    client.post("/chat", json={"message": "hi"}, headers=first)
+    assert client.get("/usage", headers=second).json()["used"] == 1
+
+    monkeypatch.setattr(settings, "client_ip_header", "X-Real-IP")
+    client.post("/chat", json={"message": "hi"}, headers=first)
+    assert client.get("/usage", headers=first).json()["used"] == 1
+    assert client.get("/usage", headers=second).json()["used"] == 0

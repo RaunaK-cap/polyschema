@@ -9,7 +9,8 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr = SecretStr("")
     openai_model: str = "gpt-6-luna"
-    openai_timeout: float = 180
+    # Two attempts must finish before the host closes the request, often at 5 minutes.
+    openai_timeout: float = 140
     max_output_tokens: int = 32_000
 
     # Dollars per one million tokens.
@@ -19,6 +20,11 @@ class Settings(BaseSettings):
     # Limits for one day.
     daily_budget: float = 1.00
     messages_per_visitor: int = 10
+
+    # Empty means bots aren't checked, which is fine on your own computer.
+    turnstile_secret: SecretStr = SecretStr("")
+    # Behind a host's proxy, the header with the visitor's real IP. Railway uses X-Real-IP.
+    client_ip_header: str = ""
 
     database_path: str = "usage.db"
     allowed_origins: list[str] = ["http://localhost:3000"]

@@ -21,6 +21,7 @@ class ChatRequest(CamelModel):
     history: list[PastMessage] = Field(default=[], max_length=10)
     current_schema: Schema | None = None
     selected: str | None = Field(default=None, max_length=200)
+    human_token: str | None = Field(default=None, max_length=2048)
 
 
 class ChatResponse(CamelModel):

@@ -1,7 +1,7 @@
 [project]
 name = "polyschema-be"
 version = "0.1.0"
-description = "Add your description here"
+description = "Checks requests, applies limits and asks the AI for Polyschema"
 readme = "README.md"
 authors = [
     { name = "Raunak", email = "raunakkumar6437@gmail.com" }
@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.15"
 dependencies = [
     "fastapi[standard]>=0.169.0",
+    "httpx2>=2.18.2",
     "openai>=3.76.1",
     "pydantic-settings>=2.16.4",
 ]

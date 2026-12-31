@@ -45,6 +45,8 @@ def test_settings(tmp_path, monkeypatch):
     """Every test gets an empty database, fixed limits and no real key."""
     monkeypatch.setattr(settings, "database_path", str(tmp_path / "usage.db"))
     monkeypatch.setattr(settings, "openai_api_key", type(settings.openai_api_key)("test"))
+    monkeypatch.setattr(settings, "turnstile_secret", type(settings.turnstile_secret)(""))
+    monkeypatch.setattr(settings, "client_ip_header", "")
     monkeypatch.setattr(settings, "messages_per_visitor", 3)
     monkeypatch.setattr(settings, "daily_budget", 1.0)
 
