@@ -8,6 +8,8 @@ for ten ORMs and databases.
 | `polyschema-fe` | The website: chat, canvas and code generation (Next.js) |
 | `polyschema-be` | The API: checks, limits and the AI (FastAPI) |
 
+To put it online, read [DEPLOY.md](DEPLOY.md).
+
 ## Run it
 
 The first time:

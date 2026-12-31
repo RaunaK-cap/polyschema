@@ -8,6 +8,7 @@ checks the answer and sends it back. It never saves anyone's schema or chat.
 ```
 POST /chat
   1. Pydantic checks the request           models/chat.py       bad → 422
+     Cloudflare checks for bots            services/turnstile.py   bot → 403 (only when online)
   2. Work out the highest possible cost    services/ai.py
   3. Count the message, hold that cost     services/limits.py   over → 429
   4. Ask OpenAI                            services/ai.py       fails → 502, 503, 504
@@ -39,8 +40,9 @@ Rewrite them in this order. Each one only needs the files above it.
 | 7 | `services/prompts.py` | Tells the AI what to do | Prompts |
 | 8 | `services/ai.py` | Calls OpenAI | SDKs, exceptions, retries |
 | 9 | `services/limits.py` | Counts messages and money | SQLite, transactions, `Depends` |
-| 10 | `routers/usage.py` | Shows what is left | Dependencies |
-| 11 | `routers/chat.py` | Runs the steps in section 1 | Joining services together |
+| 10 | `services/turnstile.py` | Asks Cloudflare if a person sent this | Calling another API |
+| 11 | `routers/usage.py` | Shows what is left | Dependencies |
+| 12 | `routers/chat.py` | Runs the steps in section 1 | Joining services together |
 
 While rewriting `main.py`, add only the health router at first. Add the others
 when you reach them. After each file, run `uv run pytest` or try it in `/docs`.
@@ -137,10 +139,13 @@ The life of one message:
 
 ### Before you go public
 
-- Add Cloudflare Turnstile to stop bots.
-- Put your real website in `ALLOWED_ORIGINS`.
-- Behind a proxy, every visitor can appear to have the proxy's IP. Start Uvicorn
-  with `--proxy-headers --forwarded-allow-ips=<proxy ip>`. Don't use `*`, or people can fake their IP.
+Follow [DEPLOY.md](../DEPLOY.md). These settings matter most:
+
+- `TURNSTILE_SECRET` turns on the bot check.
+- `ALLOWED_ORIGINS` must be your real website.
+- `CLIENT_IP_HEADER` gives us the visitor's real IP. Without it, everyone behind the
+  host's proxy looks like one visitor and shares 10 messages. Only use a header that
+  your host always sets itself. If it doesn't, people can send a fake IP in it.
 - Set a body size limit in the proxy too. Ours reads the `Content-Length` header,
   and a request can leave that out.
 - The host must keep `usage.db` between restarts, or the limits start again.
