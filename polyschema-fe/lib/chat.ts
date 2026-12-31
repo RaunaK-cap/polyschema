@@ -1,12 +1,12 @@
 import { createUIMessageStream, type ChatTransport, type UIMessage } from "ai";
 import {
-  ApiError,
   askAI,
   MAX_HISTORY,
   MAX_HISTORY_TEXT,
   MAX_MESSAGE,
   type ChatRequest,
 } from "./api";
+import { ApiError } from "./api-error";
 import { EXAMPLE_SCHEMA } from "./example-schema";
 import type { Reference } from "./schema/answer";
 import { detectFormat, readSchema, TARGETS } from "./schema/convert";

@@ -1,4 +1,6 @@
+import { ApiError } from "./api-error";
 import type { Note, Schema } from "./schema/types";
+import { getHumanToken } from "./turnstile";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -17,16 +19,14 @@ export const MAX_MESSAGE = 30_000;
 export const MAX_HISTORY = 10;
 export const MAX_HISTORY_TEXT = 4_000;
 
-/** Its message is safe to show to the user. */
-export class ApiError extends Error {}
-
 export async function askAI(body: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
+  const humanToken = await getHumanToken(signal);
   let response: Response;
   try {
     response = await fetch(`${API_URL}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, humanToken }),
       signal,
     });
   } catch (error) {
