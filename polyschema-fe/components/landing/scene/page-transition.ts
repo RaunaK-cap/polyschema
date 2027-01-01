@@ -33,10 +33,10 @@ function speckAttributes(specks: Speck[], count: number) {
   return { place: new BufferAttribute(place, 3), color: new BufferAttribute(color, 3) };
 }
 
-/** Describes the canvas page, or returns null while it is still loading or replying. */
+/** Describes the canvas page, or returns null while it is still loading. */
 function canvasPageState() {
   const page = document.querySelector<HTMLElement>("[data-workspace]");
-  if (!page?.offsetWidth || page.dataset.workspace === "busy") return null;
+  if (!page?.offsetWidth) return null;
   const viewport = page.querySelector<HTMLElement>(".react-flow__viewport");
   const nodes = page.querySelectorAll(".react-flow__node").length;
   return [page.dataset.workspace, nodes, viewport?.style.transform].join("|");

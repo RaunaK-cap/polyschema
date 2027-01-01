@@ -60,9 +60,12 @@ const miniMapColor = (node: CanvasNode) =>
 
 export function SchemaCanvas({
   conversion,
+  busy,
   onTryExample,
 }: {
   conversion?: Conversion;
+  /** The AI is still working on a reply. */
+  busy: boolean;
   onTryExample: () => void;
 }) {
   const pageRef = React.useRef<HTMLDivElement>(null);
@@ -110,12 +113,16 @@ export function SchemaCanvas({
           <Panel position="top-center" className="inset-y-0 m-0! flex items-center">
             <div className="flex flex-col items-center gap-3 text-center">
               <div>
-                <p className="text-base font-medium">Your schema will appear here</p>
+                <p className="text-base font-medium">
+                  {busy ? "Working on it" : "Your schema will appear here"}
+                </p>
                 <p className="mt-0.5 text-xs text-muted-foreground/70">
-                  Tables, relations, and the code for ten ORMs and databases.
+                  {busy
+                    ? "You can follow along in the chat."
+                    : "Tables, relations, and the code for six ORMs and databases."}
                 </p>
               </div>
-              <DitherButton onClick={onTryExample}>Try an example</DitherButton>
+              {!busy && <DitherButton onClick={onTryExample}>Try an example</DitherButton>}
             </div>
           </Panel>
         )}

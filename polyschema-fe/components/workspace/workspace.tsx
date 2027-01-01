@@ -64,8 +64,8 @@ export function Workspace() {
 
   return (
     <SidebarProvider
-      // The page transition waits for this before it draws the page.
-      data-workspace={busy ? "busy" : `${messages.length} messages`}
+      // The page transition waits for this to stop changing. It never waits for the AI.
+      data-workspace={`${messages.length} messages`}
       className="h-svh"
       style={{ "--sidebar-width": "19rem" } as React.CSSProperties}
     >
@@ -110,6 +110,7 @@ export function Workspace() {
             <SchemaCanvas
               key={latest?.id ?? "empty"}
               conversion={conversion}
+              busy={busy}
               onTryExample={() => send(EXAMPLE_SCHEMA)}
             />
           </ReferenceProvider>
