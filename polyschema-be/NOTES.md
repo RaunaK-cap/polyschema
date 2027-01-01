@@ -22,7 +22,7 @@ POST /chat
 | Endpoint | Takes | Returns |
 |---|---|---|
 | `GET /health` | nothing | `{"status": "ok"}` |
-| `GET /usage` | nothing | `{"limit": 10, "used": 2, "left": 8}` |
+| `GET /usage` | nothing | `{"limit": 6, "used": 2, "left": 4}` |
 | `POST /chat` | `message`, and optionally `history`, `currentSchema`, `selected` | `reply`, `notes`, and `schema` if it changed |
 
 ## 3. What each file does
@@ -144,7 +144,7 @@ These settings matter most:
 - `TURNSTILE_SECRET` turns on the bot check.
 - `ALLOWED_ORIGINS` must be your real website.
 - `CLIENT_IP_HEADER` gives us the visitor's real IP. Without it, everyone behind the
-  host's proxy looks like one visitor and shares 10 messages. Only use a header that
+  host's proxy looks like one visitor and shares 6 messages. Only use a header that
   your host always sets itself. If it doesn't, people can send a fake IP in it.
 - Set a body size limit in the proxy too. Ours reads the `Content-Length` header,
   and a request can leave that out.
