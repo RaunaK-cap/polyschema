@@ -48,12 +48,15 @@ export function Workspace() {
     });
   }
 
-  // Opens the last chat, then sends what was typed on the landing page.
+  // A message from the landing page starts a new chat. A refresh opens the last one.
   const start = React.useEffectEvent(() => {
+    const pending = takePendingMessage();
+    if (pending) {
+      send(pending);
+      return;
+    }
     const saved = loadChat();
     if (saved.length) setMessages(saved);
-    const pending = takePendingMessage();
-    if (pending) send(pending);
   });
   React.useEffect(() => {
     // useChat cancels its request if React remounts the page, which happens in
