@@ -2,6 +2,7 @@ import { generateConvex } from "./generate/convex";
 import { generateDiesel } from "./generate/diesel";
 import { generateDrizzle } from "./generate/drizzle";
 import { generatePrisma } from "./generate/prisma";
+import { generateQueries } from "./generate/queries";
 import { generateSql } from "./generate/sql";
 import { generateSqlAlchemy } from "./generate/sqlalchemy";
 import { schemaNotes } from "./notes";
@@ -23,6 +24,14 @@ export const TARGETS: Target[] = [
     filename: "schema.sql",
     language: "sql",
     generate: generateSql,
+  },
+  {
+    target: "queries",
+    label: "SQL queries",
+    group: "Postgres",
+    filename: "queries.sql",
+    language: "sql",
+    generate: generateQueries,
   },
   {
     target: "prisma",

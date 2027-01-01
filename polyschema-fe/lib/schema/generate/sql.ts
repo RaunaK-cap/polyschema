@@ -16,7 +16,7 @@ const RESERVED = new Set(
   ).split(" ")
 );
 
-const quote = (name: string) =>
+export const quote = (name: string) =>
   /^[a-z_][a-z0-9_]*$/.test(name) && !RESERVED.has(name)
     ? name
     : `"${name.replace(/"/g, '""')}"`;
@@ -34,7 +34,7 @@ function sqlType({ type }: Column) {
   return `${base ?? sized(kind)}${type.array ? "[]" : ""}`;
 }
 
-function sqlDefault({ default: value }: Column) {
+export function sqlDefault({ default: value }: Column) {
   if (!value) return "";
   switch (value.kind) {
     case "autoincrement":

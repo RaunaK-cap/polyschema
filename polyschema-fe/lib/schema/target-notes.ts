@@ -1,5 +1,6 @@
 import { isSingle } from "./facts";
 import { isReplacedKey } from "./generate/convex";
+import { PRIVATE } from "./generate/queries";
 import type { Column, Note, Schema, Table, TargetId } from "./types";
 
 type Match = { table: Table; column: Column };
@@ -20,6 +21,7 @@ const OVERVIEW: Record<TargetId, Entry> = {
   sqlalchemy: ["Fits FastAPI well", "It supports async sessions, and Alembic can write migrations from these models."],
   diesel: ["Checked when you compile", "A wrong column or type stops the build, so it never reaches your users."],
   postgres: ["Nothing to install", "Plain SQL that works from any language. Use it as your first migration."],
+  queries: ["Ready for your code", "Read, add, change and delete for every table, in plain SQL."],
 };
 
 const DRAWBACK: Record<TargetId, Entry> = {
@@ -46,6 +48,10 @@ const DRAWBACK: Record<TargetId, Entry> = {
   postgres: [
     "For an empty database",
     "It stops at the first table that already exists.",
+  ],
+  queries: [
+    "Fill in $1, $2 and so on",
+    "Pass the values separately through your database driver. Never join user input into the SQL, or people can run their own commands.",
   ],
 };
 
@@ -174,6 +180,11 @@ export function targetNotes(schema: Schema, target: TargetId): Note[] {
       `Your ORM makes these, so the database has no default for ${names}.`);
     add("manual", "updatedAt won't change by itself", updated, (names) =>
       `Set ${names} on each update, or add a trigger.`);
+  }
+
+  if (target === "queries") {
+    add("warning", "Returns private columns", all.filter(({ column }) => PRIVATE.test(column.name)), (names) =>
+      `\`SELECT *\` and \`RETURNING *\` include ${names}. Name only the columns you need before you send rows to a browser.`);
   }
 
   note("warning", DRAWBACK[target]);

@@ -54,7 +54,7 @@ const OUTPUT_WIDTH = 980;
 const SECTION_GAP = 72;
 const GROUP_HEADING = 64;
 /** Code cards in one row. */
-const PER_ROW = 4;
+const PER_ROW = 5;
 
 /** The butterflies' colours. A table and the lines leaving it share one. */
 const COLORS = [

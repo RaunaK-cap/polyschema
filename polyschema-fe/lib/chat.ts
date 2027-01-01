@@ -100,7 +100,7 @@ export const chatTransport: ChatTransport<ChatMessage> = {
             detail: count(links.length, "relation"),
             status: "done",
           });
-          step("write", { label: `Wrote ${count(TARGETS.length, "version")}`, status: "done" });
+          step("write", { label: `Wrote ${count(TARGETS.length, "file")}`, status: "done" });
           writer.write({ type: "data-schema", id: "schema", data: result });
         };
 

@@ -103,7 +103,8 @@ export type TargetId =
   | "convex"
   | "sqlalchemy"
   | "diesel"
-  | "postgres";
+  | "postgres"
+  | "queries";
 
 export type Output = {
   target: TargetId;
