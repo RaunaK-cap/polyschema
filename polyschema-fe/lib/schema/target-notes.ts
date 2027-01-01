@@ -41,7 +41,7 @@ const DRAWBACK: Record<TargetId, Entry> = {
   ],
   diesel: [
     "Rules live in your migrations",
-    "Diesel doesn't keep defaults, indexes or unique rules here. The Postgres SQL card has them.",
+    "Diesel doesn't keep defaults, indexes or unique rules here. The Raw SQL card has them.",
   ],
   postgres: [
     "For an empty database",

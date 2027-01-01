@@ -17,6 +17,14 @@ type Target = Omit<Output, "code" | "notes"> & {
 /** In the order the canvas shows them. Targets of one group stay together. */
 export const TARGETS: Target[] = [
   {
+    target: "postgres",
+    label: "Raw SQL",
+    group: "Postgres",
+    filename: "schema.sql",
+    language: "sql",
+    generate: generateSql,
+  },
+  {
     target: "prisma",
     label: "Prisma",
     group: "TypeScript",
@@ -55,14 +63,6 @@ export const TARGETS: Target[] = [
     filename: "schema.rs",
     language: "rust",
     generate: generateDiesel,
-  },
-  {
-    target: "postgres",
-    label: "Postgres SQL",
-    group: "SQL",
-    filename: "schema.sql",
-    language: "sql",
-    generate: generateSql,
   },
 ];
 
