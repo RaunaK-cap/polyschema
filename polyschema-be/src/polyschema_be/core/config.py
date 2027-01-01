@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     # Limits for one day.
     daily_budget: float = 1.00
-    messages_per_visitor: int = 6
+    messages_per_visitor: int = 3
 
     # Empty means bots aren't checked, which is fine on your own computer.
     turnstile_secret: SecretStr = SecretStr("")
