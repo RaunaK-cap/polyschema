@@ -54,7 +54,7 @@ export function ChatThread({
           </EmptyMedia>
           <EmptyTitle className="text-base">What are you building?</EmptyTitle>
           <EmptyDescription className="text-sm">
-            Describe your app, or paste a schema in any format, to see it in ten ORMs and databases.
+            Describe your app, or paste a schema in any format, to see it in six ORMs and databases.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

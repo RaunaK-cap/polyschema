@@ -35,7 +35,7 @@ export function Hero() {
           </span>
         </h1>
         <p className="hero-reveal mt-4 mb-8 max-w-sm text-[0.9375rem] leading-relaxed text-balance text-foreground/55">
-          Paste your database schema and watch it become Prisma, Convex, Django, Rust and more.
+          Paste your database schema and watch it become Prisma, Drizzle, Convex, SQLAlchemy and Rust.
         </p>
         <div className="hero-reveal flex w-full justify-center">
           <HeroInput />

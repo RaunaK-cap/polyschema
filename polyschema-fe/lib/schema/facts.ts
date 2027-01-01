@@ -19,7 +19,7 @@ export const linksTo = (table: Table, parent: string) =>
 
 export const sqlString = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
-/** Some ORMs refuse a table without a key, so the first column stands in for one. */
+/** Diesel refuses a table without a key, so the first column stands in for one. */
 export const withKeys = (schema: Schema): Schema => ({
   ...schema,
   tables: schema.tables.map((table) => {

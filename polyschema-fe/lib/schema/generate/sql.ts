@@ -21,7 +21,7 @@ const quote = (name: string) =>
     ? name
     : `"${name.replace(/"/g, '""')}"`;
 
-export function sqlType({ type }: Column) {
+function sqlType({ type }: Column) {
   const { kind, args, name } = type;
   const sized = (base: string) => (args.length ? `${base}(${args.join(", ")})` : base);
   const base = {
@@ -34,7 +34,7 @@ export function sqlType({ type }: Column) {
   return `${base ?? sized(kind)}${type.array ? "[]" : ""}`;
 }
 
-export function sqlDefault({ default: value }: Column) {
+function sqlDefault({ default: value }: Column) {
   if (!value) return "";
   switch (value.kind) {
     case "autoincrement":

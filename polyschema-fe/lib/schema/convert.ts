@@ -1,18 +1,14 @@
 import { generateConvex } from "./generate/convex";
 import { generateDiesel } from "./generate/diesel";
-import { generateDjango } from "./generate/django";
 import { generateDrizzle } from "./generate/drizzle";
-import { generateGorm } from "./generate/gorm";
 import { generatePrisma } from "./generate/prisma";
-import { generateSeaOrm } from "./generate/seaorm";
 import { generateSql } from "./generate/sql";
 import { generateSqlAlchemy } from "./generate/sqlalchemy";
-import { generateTypeOrm } from "./generate/typeorm";
 import { schemaNotes } from "./notes";
 import { parsePrisma } from "./parse/prisma";
 import { parseSql } from "./parse/sql";
 import { targetNotes } from "./target-notes";
-import type { Conversion, Output, ParseResult, Schema, TargetId } from "./types";
+import type { Conversion, Output, ParseResult, Schema } from "./types";
 
 type Target = Omit<Output, "code" | "notes"> & {
   generate: (schema: Schema) => string;
@@ -37,14 +33,6 @@ export const TARGETS: Target[] = [
     generate: generateDrizzle,
   },
   {
-    target: "typeorm",
-    label: "TypeORM",
-    group: "TypeScript",
-    filename: "entities.ts",
-    language: "typescript",
-    generate: generateTypeOrm,
-  },
-  {
     target: "convex",
     label: "Convex",
     group: "TypeScript",
@@ -61,36 +49,12 @@ export const TARGETS: Target[] = [
     generate: generateSqlAlchemy,
   },
   {
-    target: "django",
-    label: "Django",
-    group: "Python",
-    filename: "models.py",
-    language: "python",
-    generate: generateDjango,
-  },
-  {
     target: "diesel",
     label: "Diesel",
     group: "Rust",
     filename: "schema.rs",
     language: "rust",
     generate: generateDiesel,
-  },
-  {
-    target: "seaorm",
-    label: "SeaORM",
-    group: "Rust",
-    filename: "entities.rs",
-    language: "rust",
-    generate: generateSeaOrm,
-  },
-  {
-    target: "gorm",
-    label: "GORM",
-    group: "Go",
-    filename: "models.go",
-    language: "go",
-    generate: generateGorm,
   },
   {
     target: "postgres",
@@ -102,25 +66,20 @@ export const TARGETS: Target[] = [
   },
 ];
 
-type Unread = Exclude<TargetId, "prisma" | "postgres">;
-
-/** How to spot the formats that only the AI can read. */
-const UNREAD: [Unread, RegExp][] = [
-  ["drizzle", /\b(pg|mysql|sqlite)Table\s*\(/],
-  ["typeorm", /\bfrom\s+["']typeorm["']|@PrimaryGeneratedColumn\s*\(/],
-  ["convex", /\bdefineTable\s*\(/],
-  ["sqlalchemy", /__tablename__|\bmapped_column\s*\(|\bdb\.Column\s*\(/],
-  ["django", /\(\s*models\.Model\s*\)/],
-  ["diesel", /\btable!\s*\{/],
-  ["seaorm", /\bDeriveEntityModel\b/],
-  ["gorm", /`[^`\n]*\bgorm:"|\bgorm\.Model\b/],
+/** How to spot the formats that only the AI can read. It can read more than we write. */
+const AI_ONLY = [
+  /\b(pg|mysql|sqlite)Table\s*\(/, // Drizzle
+  /\bfrom\s+["']typeorm["']|@PrimaryGeneratedColumn\s*\(/,
+  /\bdefineTable\s*\(/, // Convex
+  /__tablename__|\bmapped_column\s*\(|\bdb\.Column\s*\(/, // SQLAlchemy
+  /\(\s*models\.Model\s*\)/, // Django
+  /\btable!\s*\{/, // Diesel
+  /\bDeriveEntityModel\b/, // SeaORM
+  /`[^`\n]*\bgorm:"|\bgorm\.Model\b/,
 ];
 
-export type Detected = "prisma" | "sql" | Unread | null;
-
-export function detectFormat(text: string): Detected {
-  const unread = UNREAD.find(([, pattern]) => pattern.test(text));
-  if (unread) return unread[0];
+export function detectFormat(text: string): "prisma" | "sql" | "other" | null {
+  if (AI_ONLY.some((pattern) => pattern.test(text))) return "other";
   if (/^\s*model\s+\w+\s*\{/m.test(text)) return "prisma";
   if (/\bcreate\s+(unlogged\s+)?table\s+[^;(]+\(/i.test(text)) return "sql";
   return null;

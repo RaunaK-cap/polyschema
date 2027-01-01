@@ -203,7 +203,7 @@ const OutputCard = memo(function OutputCard({ data }: NodeProps<OutputNode>) {
     label: output.label,
   };
   const ring = useReferenceRing(target);
-  // Ten coloured files are a lot to draw, so each waits until you get to it.
+  // Several coloured files are a lot to draw, so each waits until you get to it.
   const [ref, seen] = useSeen();
   return (
     <div ref={ref} className={cn(card, "flex h-full flex-col gap-4 p-5", ring)}>

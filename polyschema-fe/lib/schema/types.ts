@@ -100,13 +100,9 @@ export type Note = {
 export type TargetId =
   | "prisma"
   | "drizzle"
-  | "typeorm"
   | "convex"
   | "sqlalchemy"
-  | "django"
   | "diesel"
-  | "seaorm"
-  | "gorm"
   | "postgres";
 
 export type Output = {

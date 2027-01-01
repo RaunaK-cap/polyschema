@@ -11,7 +11,7 @@ import {
 import { ChatArt, ChecksArt, ChipArt, FilesArt, RelationsArt, TowerArt } from "./feature-art";
 
 const FEATURES: { title: string; text: string; Icon: LucideIcon; Art: ComponentType }[] = [
-  { title: "ten versions at once", text: "TypeScript, Python, Rust, Go and SQL.", Icon: LayersIcon, Art: TowerArt },
+  { title: "six versions at once", text: "TypeScript, Python, Rust and SQL.", Icon: LayersIcon, Art: TowerArt },
   { title: "reads what you paste", text: "Any schema, or just an idea.", Icon: ClipboardPasteIcon, Art: ChipArt },
   { title: "ready to copy", text: "Copy the code or export the file.", Icon: CopyIcon, Art: FilesArt },
   { title: "ask about any card", text: "Chat about one table or one version.", Icon: MessageCircleIcon, Art: ChatArt },
