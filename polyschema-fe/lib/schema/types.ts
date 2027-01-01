@@ -115,6 +115,8 @@ export type Output = {
   language: string;
   code: string;
   notes: Note[];
+  /** The AI is still working on it, so the code is only a stand-in. */
+  writing: boolean;
 };
 
 export type Conversion = {
@@ -124,4 +126,12 @@ export type Conversion = {
   outputs: Output[];
 };
 
-export type ParseResult = { schema: Schema; notes: Note[] };
+/** A file the AI wrote. */
+export type CodeFile = { target: TargetId; code: string; notes: Note[] };
+
+export type ParseResult = {
+  schema: Schema;
+  notes: Note[];
+  /** The AI's files so far. Missing when the schema was read without AI. */
+  files?: CodeFile[];
+};

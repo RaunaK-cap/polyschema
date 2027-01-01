@@ -13,8 +13,10 @@ POST /chat
   3. Count the message, hold that cost     services/limits.py   over → 429
   4. Ask OpenAI                            services/ai.py       fails → 502, 503, 504
   5. Check the schema, retry once if bad   services/validate.py
-  6. Replace the held cost with the real   services/limits.py
-  7. Send { reply, schema, notes }
+  6. Send { reply, schema, notes }         routers/chat.py
+  7. Ask the AI for all 7 files at once    services/code.py
+     and send each one when it is ready
+  8. Replace the held cost with the real   services/limits.py
 ```
 
 ## 2. The endpoints
@@ -23,7 +25,7 @@ POST /chat
 |---|---|---|
 | `GET /health` | nothing | `{"status": "ok"}` |
 | `GET /usage` | nothing | `{"limit": 6, "used": 2, "left": 4}` |
-| `POST /chat` | `message`, and optionally `history`, `currentSchema`, `selected` | `reply`, `notes`, and `schema` if it changed |
+| `POST /chat` | `message`, and optionally `history`, `currentSchema`, `selected` | `reply`, `notes`, and `schema` if it changed. Then one line for each file: `target`, `code`, `notes` |
 
 ## 3. What each file does
 
@@ -41,8 +43,9 @@ Rewrite them in this order. Each one only needs the files above it.
 | 8 | `services/ai.py` | Calls OpenAI | SDKs, exceptions, retries |
 | 9 | `services/limits.py` | Counts messages and money | SQLite, transactions, `Depends` |
 | 10 | `services/turnstile.py` | Asks Cloudflare if a person sent this | Calling another API |
-| 11 | `routers/usage.py` | Shows what is left | Dependencies |
-| 12 | `routers/chat.py` | Runs the steps in section 1 | Joining services together |
+| 11 | `services/code.py` | Lets the AI write all the files | Threads, queues, generators |
+| 12 | `routers/usage.py` | Shows what is left | Dependencies |
+| 13 | `routers/chat.py` | Runs the steps in section 1 | Joining services together |
 
 While rewriting `main.py`, add only the health router at first. Add the others
 when you reach them. After each file, run `uv run pytest` or try it in `/docs`.
@@ -68,6 +71,14 @@ can test or reuse a service without a web server.
 
 **Structured outputs.** `text_format=ChatResponse` gives OpenAI our Pydantic model
 as a strict format. It must reply in that shape, so we never pick JSON out of text.
+
+**One JSON object per line.** `/chat` doesn't wait until everything is finished. It
+sends the schema first, so the diagram shows early, then a line for each file. In
+Express you would call `res.write()` several times. Here it is `StreamingResponse`.
+
+**Seven files at once.** `ThreadPoolExecutor` is like `Promise.all`, so seven files take
+as long as the slowest one. A thread puts each finished file in a `Queue`, and the
+response takes them out. If the visitor leaves, the thread still saves the real cost.
 
 **`def` or `async def`?** We use `def`. FastAPI runs each `def` endpoint in its own
 thread, so one slow AI call doesn't block other people. If you write `async def`
@@ -110,6 +121,7 @@ The life of one message:
 | The AI links to a table that doesn't exist | We show it the problem and try once more |
 | It is wrong twice | `502`. We never send a broken schema |
 | The answer is cut off because it is too long | `502`, asking for a smaller schema |
+| One of the files fails or misses a table | It is left out, and the frontend writes a basic version |
 | The AI refuses to answer | `output_parsed` is `None`, so `502` |
 | The user presses Stop | The website stops waiting, but OpenAI finishes, so the message still counts |
 | The key is missing | `503`, and the message isn't counted |
@@ -155,12 +167,13 @@ These settings matter most:
 - **The AI is the slow part.** It takes seconds, while our own code takes
   milliseconds. Don't make the Python clever to save time.
 - **Output costs more than input.** With GPT-6 Luna it is 5 times the price. A change
-  returns the whole schema again, so big schemas are slower and cost more.
+  returns the whole schema and all the files again, so big schemas are slower and cost more.
 - **Send only what is needed.** We allow 10 past messages and leave out empty fields.
-- **About 40 AI calls can run at once**, because FastAPI has 40 threads for `def`
+- **About 40 chats can run at once**, because FastAPI has 40 threads for `def`
   endpoints. That is plenty for now. `AsyncOpenAI` with `async def` raises it.
 - **SQLite is right for one server.** If you run several, move the counters to Redis or Postgres.
-- **Streaming would feel faster.** The total time is the same, but words appear at once.
+- **Each new schema is 8 AI calls.** In tests, 4 tables took 16 seconds and $0.005, and
+  10 tables took 64 seconds and $0.014.
 
 ## 8. Choosing the model
 
@@ -169,13 +182,13 @@ budget will be wrong. Prices per million tokens on 30 December 2026:
 
 | Model | Input | Output | Highest cost held per message |
 |---|---|---|---|
-| `gpt-6-luna` | $0.10 | $0.50 | about $0.04 |
-| `gpt-6.1-terra` | $1 | $5 | about $0.41 |
-| `gpt-6.2-sol` | $2 | $10 | about $0.82 |
+| `gpt-6-luna` | $0.10 | $0.50 | about $0.13 |
+| `gpt-6.1-terra` | $1 | $5 | about $1.26 |
+| `gpt-6.2-sol` | $2 | $10 | about $2.53 |
 
 Most messages cost far less than the held amount, and the rest is given back. But a
-$1 budget only fits two Terra messages at the same moment, so raise `DAILY_BUDGET`
-if you switch. Start with Luna, then try the same five prompts on Terra and compare.
+$1 budget can't hold even one Terra message, so raise `DAILY_BUDGET` if you switch.
+With Luna, don't set it below $0.20, or every message will be refused. Start with Luna, then try the same five prompts on Terra and compare.
 
 ## 9. Exercises
 

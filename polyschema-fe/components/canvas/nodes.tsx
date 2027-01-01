@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { FileCodeIcon, KeyRoundIcon, LinkIcon, ListIcon } from "lucide-react";
+import { FileCodeIcon, KeyRoundIcon, LinkIcon, ListIcon, LoaderCircleIcon } from "lucide-react";
 import {
   CodeBlock,
   CodeBlockActions,
@@ -220,18 +220,27 @@ const OutputCard = memo(function OutputCard({ data }: NodeProps<OutputNode>) {
               {output.filename}
             </CodeBlockTitle>
             <CodeBlockActions>
-              <CodeBlockCopyButton
-                value={output.code}
-                aria-label={`Copy ${output.filename}`}
-              />
+              {!output.writing && (
+                <CodeBlockCopyButton
+                  value={output.code}
+                  aria-label={`Copy ${output.filename}`}
+                />
+              )}
             </CodeBlockActions>
           </CodeBlockHeader>
           <CodeBlockContent className="flex-1 text-base">
-            {seen && <CodeLines output={output} />}
+            {output.writing ? (
+              <p className="flex items-center gap-2 px-4 font-sans text-muted-foreground">
+                <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" />
+                The AI is writing this file
+              </p>
+            ) : (
+              seen && <CodeLines output={output} />
+            )}
           </CodeBlockContent>
         </CodeBlock>
         <div className="nowheel scrollbar-thin min-h-0 overflow-y-auto pr-1">
-          <NoteList notes={output.notes} large />
+          {!output.writing && <NoteList notes={output.notes} large />}
         </div>
       </div>
     </div>

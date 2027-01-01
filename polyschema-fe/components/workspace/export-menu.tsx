@@ -24,7 +24,7 @@ function download({ code, filename }: Output) {
 export function ExportMenu({ outputs }: { outputs: Output[] }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<DitherButton />}>Export</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<DitherButton disabled={outputs.some((output) => output.writing)} />}>Export</DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <OutputItems outputs={outputs} onPick={download}>
           {({ filename }) => (

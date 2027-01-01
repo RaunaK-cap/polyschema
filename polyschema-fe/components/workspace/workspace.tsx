@@ -28,7 +28,11 @@ export function Workspace() {
   const busy = status === "submitted" || status === "streaming";
   const latest = latestSchema(messages);
   const source = latest?.data;
-  const conversion = React.useMemo(() => (source ? convert(source) : undefined), [source]);
+  const writing = busy && latest?.id === messages.at(-1)?.id;
+  const conversion = React.useMemo(
+    () => (source ? convert(source, writing) : undefined),
+    [source, writing]
+  );
   const [reference, setReference] = React.useState<Reference | null>(null);
   const references = React.useMemo(() => ({ reference, setReference }), [reference]);
 

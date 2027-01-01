@@ -94,6 +94,7 @@ export function SchemaCanvas({
         deleteKeyCode={null}
         proOptions={{ hideAttribution: true }}
       >
+        <UpdateCode nodes={initial.nodes} />
         <Background gap={20} size={1.2} />
         {conversion ? (
           <>
@@ -129,6 +130,24 @@ export function SchemaCanvas({
       </ReactFlow>
     </ReactFlowProvider>
   );
+}
+
+/** Puts new code on the canvas, and leaves the tables where the user dragged them. */
+function UpdateCode({ nodes }: { nodes: CanvasNode[] }) {
+  const { setNodes } = useReactFlow<CanvasNode, RelationEdge>();
+  React.useEffect(() => {
+    setNodes((shown) => {
+      const byId = new Map(shown.map((node) => [node.id, node]));
+      return nodes.map((node) => {
+        const old = byId.get(node.id);
+        if (!old) return node;
+        return node.type === "code" || node.type === "heading"
+          ? ({ ...old, ...node } as CanvasNode)
+          : old;
+      });
+    });
+  }, [nodes, setNodes]);
+  return null;
 }
 
 /** Moves the canvas to one part, since everything at once is small. */

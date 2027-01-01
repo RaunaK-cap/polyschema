@@ -37,6 +37,23 @@ class ChatResponse(CamelModel):
     notes: list[Note] = Field(max_length=50)
 
 
+# One for each card on the canvas. They match TargetId in the frontend.
+Target = Literal["postgres", "queries", "prisma", "drizzle", "convex", "sqlalchemy", "diesel"]
+
+
+class CodeAnswer(CamelModel):
+    """What the AI must return when it writes one file."""
+
+    code: str = Field(min_length=1, max_length=100_000, description="The whole file.")
+    notes: list[Note] = Field(max_length=10)
+
+
+class CodeFile(CodeAnswer):
+    """One finished file, as we send it to the frontend."""
+
+    target: Target
+
+
 class Usage(CamelModel):
     limit: int
     used: int

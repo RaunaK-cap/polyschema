@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     # Two attempts must finish before the host closes the request, often at 5 minutes.
     openai_timeout: float = 140
     max_output_tokens: int = 32_000
+    # For each of the files the AI writes.
+    max_code_tokens: int = 16_000
 
     # Dollars per one million tokens.
     input_price: float = 0.10

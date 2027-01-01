@@ -1,5 +1,5 @@
 import { ApiError } from "./api-error";
-import type { Note, Schema } from "./schema/types";
+import type { CodeFile, Note, Schema } from "./schema/types";
 import { getHumanToken } from "./turnstile";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -19,7 +19,8 @@ export const MAX_MESSAGE = 30_000;
 export const MAX_HISTORY = 10;
 export const MAX_HISTORY_TEXT = 4_000;
 
-export async function askAI(body: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
+/** The answer comes first. If it has a schema, the AI's files follow one by one. */
+export async function askAI(body: ChatRequest, signal?: AbortSignal) {
   const humanToken = await getHumanToken(signal);
   let response: Response;
   try {
@@ -33,14 +34,32 @@ export async function askAI(body: ChatRequest, signal?: AbortSignal): Promise<Ch
     if (signal?.aborted) throw error;
     throw new ApiError("I can't reach the server right now. Try again soon.");
   }
+  if (response.ok && response.body) {
+    const lines = readLines(response.body);
+    const { value } = await lines.next();
+    if (value) return { answer: value as ChatResponse, files: lines as AsyncGenerator<CodeFile> };
+  }
   const data = await response.json().catch(() => null);
-  if (response.ok && data) return data;
   // A 422 carries a list of technical problems instead of a sentence.
   throw new ApiError(
     typeof data?.detail === "string"
       ? data.detail
       : "The server couldn't read that message. Try a shorter one."
   );
+}
+
+/** Reads one JSON object from each line, as soon as it arrives. */
+async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<unknown> {
+  const decoder = new TextDecoder();
+  const reader = body.getReader();
+  let rest = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const lines = (rest + decoder.decode(value, { stream: true })).split("\n");
+    rest = lines.pop()!;
+    for (const line of lines) yield JSON.parse(line);
+  }
 }
 
 /** Null when the server can't be reached. */

@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import closing
 
@@ -8,12 +9,18 @@ from openai import APIConnectionError, APITimeoutError
 from conftest import blog
 from polyschema_be.core.config import settings
 from polyschema_be.services import turnstile
+from polyschema_be.services.prompts import FILES
 
 REQUEST = httpx2.Request("POST", "https://api.openai.com")
 
 
 def answer(schema=None):
     return {"reply": "Done.", "schema": schema, "notes": []}
+
+
+def lines(response):
+    """The answer, then each file."""
+    return [json.loads(line) for line in response.text.splitlines()]
 
 
 def spent():
@@ -30,7 +37,29 @@ def test_returns_a_schema(client, fake_openai):
     response = client.post("/chat", json={"message": "a blog"})
     assert response.status_code == 200
     # The frontend gets back exactly its own format, without any null fields.
-    assert response.json() == {"reply": "Done.", "schema": blog(), "notes": []}
+    first, *files = lines(response)
+    assert first == {"reply": "Done.", "schema": blog(), "notes": []}
+    assert {file["target"] for file in files} == set(FILES)
+    assert all(file["code"] == "users posts" for file in files)
+    # One answer and seven files: 8 x (1000 x $0.10 + 2000 x $0.50) / 1,000,000.
+    assert spent() == pytest.approx(0.0088)
+
+
+def test_file_without_every_table_is_left_out(client, fake_openai):
+    fake_openai.answers.append(answer(blog()))
+    fake_openai.files["code"] = "only users"
+    response = client.post("/chat", json={"message": "a blog"})
+    assert len(lines(response)) == 1
+    assert len(fake_openai.file_calls) == len(FILES)
+
+
+def test_failed_files_still_leave_the_schema(client, fake_openai):
+    fake_openai.answers.append(answer(blog()))
+    fake_openai.files["error"] = APIConnectionError(message="down", request=REQUEST)
+    response = client.post("/chat", json={"message": "a blog"})
+    assert [line.get("schema") for line in lines(response)] == [blog()]
+    # We can't know what the files cost, so each counts as much as it could be.
+    assert spent() > 0.05
 
 
 def test_question_returns_no_schema(client, fake_openai):
@@ -79,10 +108,10 @@ def test_huge_request_is_refused(client, fake_openai):
 def test_bad_schema_is_fixed_on_the_second_try(client, fake_openai):
     fake_openai.answers += [answer(blog(points_to="ghosts")), answer(blog())]
     response = client.post("/chat", json={"message": "a blog"})
-    assert response.json()["schema"] == blog()
+    assert lines(response)[0]["schema"] == blog()
     assert "missing table ghosts" in fake_openai.calls[1]["input"][-1]["content"]
-    # Both attempts are paid for: 2 x (1000 x $0.10 + 2000 x $0.50) / 1,000,000.
-    assert spent() == pytest.approx(0.0022)
+    # Both attempts and the seven files are paid for.
+    assert spent() == pytest.approx(9 * 0.0011)
 
 
 def test_two_bad_schemas_give_an_error(client, fake_openai):

@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from polyschema_be.core.config import settings
 from polyschema_be.main import app
-from polyschema_be.models.chat import ChatResponse
+from polyschema_be.models.chat import CodeAnswer
 from polyschema_be.services import ai
 
 
@@ -60,17 +60,23 @@ def client():
 def fake_openai(monkeypatch):
     """Replaces OpenAI, so tests are free. Put answers or errors in the list."""
     answers, calls = [], []
+    # What the AI writes for each file. Every call to write one is kept in file_calls.
+    files, file_calls = {"code": "users posts", "notes": []}, []
 
     def parse(**arguments):
-        calls.append(arguments)
-        answer = answers.pop(0)
+        if arguments["text_format"] is CodeAnswer:
+            file_calls.append(arguments)
+            answer = files.get("error") or files
+        else:
+            calls.append(arguments)
+            answer = answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
         return SimpleNamespace(
-            output_parsed=answer and ChatResponse.model_validate(answer),
+            output_parsed=answer and arguments["text_format"].model_validate(answer),
             usage=SimpleNamespace(input_tokens=1000, output_tokens=2000),
         )
 
     fake = SimpleNamespace(responses=SimpleNamespace(parse=parse))
     monkeypatch.setattr(ai, "OpenAI", lambda **_: fake)
-    return SimpleNamespace(answers=answers, calls=calls)
+    return SimpleNamespace(answers=answers, calls=calls, files=files, file_calls=file_calls)

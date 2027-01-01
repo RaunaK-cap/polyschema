@@ -11,7 +11,8 @@ import { parseSql } from "./parse/sql";
 import { targetNotes } from "./target-notes";
 import type { Conversion, Output, ParseResult, Schema } from "./types";
 
-type Target = Omit<Output, "code" | "notes"> & {
+type Target = Omit<Output, "code" | "notes" | "writing"> & {
+  /** Used for the example, and when the AI couldn't write the file. */
   generate: (schema: Schema) => string;
 };
 
@@ -98,13 +99,20 @@ export function detectFormat(text: string): "prisma" | "sql" | "other" | null {
 export const readSchema = (text: string, format: "prisma" | "sql") =>
   format === "prisma" ? parsePrisma(text) : parseSql(text);
 
-/** Everything the canvas shows for one schema. */
-export const convert = ({ schema, notes }: ParseResult): Conversion => ({
+/** Everything the canvas shows for one schema. Files the AI wrote come first. */
+export const convert = (
+  { schema, notes, files }: ParseResult,
+  writing = false
+): Conversion => ({
   schema,
   notes: [...notes, ...schemaNotes(schema)],
-  outputs: TARGETS.map(({ generate, ...target }) => ({
-    ...target,
-    code: generate(schema),
-    notes: targetNotes(schema, target.target),
-  })),
+  outputs: TARGETS.map(({ generate, ...target }) => {
+    const file = files?.find((item) => item.target === target.target);
+    return {
+      ...target,
+      code: file?.code ?? generate(schema),
+      notes: file?.notes ?? targetNotes(schema, target.target),
+      writing: writing && !!files && !file,
+    };
+  }),
 });

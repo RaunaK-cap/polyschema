@@ -1,7 +1,7 @@
 import logging
 
 from openai import APITimeoutError, OpenAI, OpenAIError
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from polyschema_be.core.config import settings
 from polyschema_be.models.chat import ChatResponse
@@ -31,7 +31,9 @@ def ask(messages: list[dict[str, str]]) -> tuple[ChatResponse, float]:
     """Returns the AI's answer and what it cost in dollars."""
     cost = 0.0
     for _ in range(ATTEMPTS):
-        answer, price = call_openai(messages)
+        answer, price = call_openai(
+            messages, INSTRUCTIONS, ChatResponse, settings.max_output_tokens
+        )
         cost += price
         problems = find_problems(answer.new_schema) if answer.new_schema else []
         if not problems:
@@ -47,7 +49,13 @@ def ask(messages: list[dict[str, str]]) -> tuple[ChatResponse, float]:
     raise AIError("The AI couldn't make a valid schema. Try again or simplify it.")
 
 
-def call_openai(messages: list[dict[str, str]]) -> tuple[ChatResponse, float]:
+def call_openai[Answer: BaseModel](
+    messages: list[dict[str, str]],
+    instructions: str,
+    answer_format: type[Answer],
+    max_tokens: int,
+) -> tuple[Answer, float]:
+    """Asks once. The answer always has the shape of answer_format."""
     key = settings.openai_api_key.get_secret_value()
     if not key:
         raise AINotReady("The AI isn't set up yet. Add OPENAI_API_KEY to .env.")
@@ -57,10 +65,10 @@ def call_openai(messages: list[dict[str, str]]) -> tuple[ChatResponse, float]:
         client = OpenAI(api_key=key, timeout=settings.openai_timeout, max_retries=0)
         response = client.responses.parse(
             model=settings.openai_model,
-            instructions=INSTRUCTIONS,
+            instructions=instructions,
             input=messages,
-            text_format=ChatResponse,
-            max_output_tokens=settings.max_output_tokens,
+            text_format=answer_format,
+            max_output_tokens=max_tokens,
             reasoning={"effort": "low"},
             store=False,
         )

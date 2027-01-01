@@ -11,12 +11,12 @@ import { EXAMPLE_SCHEMA } from "./example-schema";
 import type { Reference } from "./schema/answer";
 import { detectFormat, readSchema, TARGETS } from "./schema/convert";
 import { missingFrom } from "./schema/notes";
-import type { ParseResult } from "./schema/types";
+import type { CodeFile, ParseResult } from "./schema/types";
 
 export type ChatData = {
   /** One line of progress, shown above the reply. */
   step: { label: string; detail?: string; status: "running" | "done" | "error" };
-  /** The schema for the canvas, which writes the code from it. */
+  /** The schema for the canvas, and the files the AI wrote from it. */
   schema: ParseResult;
   /** On a user message: the part of the canvas it is about. */
   reference: Reference;
@@ -100,14 +100,43 @@ export const chatTransport: ChatTransport<ChatMessage> = {
             detail: count(links.length, "relation"),
             status: "done",
           });
-          step("write", { label: `Wrote ${count(TARGETS.length, "file")}`, status: "done" });
+          draw(result);
+        };
+        const draw = (result: ParseResult) =>
           writer.write({ type: "data-schema", id: "schema", data: result });
+        /** Adds each file to the canvas when the AI has finished it. */
+        const write = async (result: ParseResult, arriving: AsyncIterable<CodeFile>) => {
+          const files: CodeFile[] = [];
+          const total = TARGETS.length;
+          const progress = () =>
+            step("write", {
+              label: "Writing the code",
+              detail: `${files.length} of ${total}`,
+              status: "running",
+            });
+          progress();
+          try {
+            for await (const file of arriving) {
+              files.push(file);
+              draw({ ...result, files: [...files] });
+              progress();
+            }
+          } catch {
+            // The connection broke. Keep the files that arrived.
+            if (abortSignal?.aborted) return;
+          }
+          step("write", {
+            label: `Wrote ${count(files.length, "file")}`,
+            detail: files.length < total ? "basic versions for the rest" : undefined,
+            status: "done",
+          });
         };
 
         const local = readHere(text);
         // The example never changes, so it doesn't need to use up an AI message.
         if (local && text === EXAMPLE_SCHEMA) {
           show(local);
+          step("write", { label: `Wrote ${count(TARGETS.length, "file")}`, status: "done" });
           reply("Here's an example: a small task app. Ask me to change it, or paste your own schema.");
           return;
         }
@@ -118,14 +147,20 @@ export const chatTransport: ChatTransport<ChatMessage> = {
               `That message is too long for the AI. The limit is ${MAX_MESSAGE.toLocaleString("en")} characters.`
             );
           step("ask", { label: "Thinking", status: "running" });
-          const answer = await askAI(requestFor(messages), abortSignal);
+          const { answer, files } = await askAI(requestFor(messages), abortSignal);
           step("ask", { label: "Asked the AI", status: "done" });
-          if (answer.schema)
-            show({
-              schema: answer.schema,
-              notes: [...(local ? missingFrom(answer.schema, local.schema) : []), ...answer.notes],
-            });
+          if (!answer.schema) {
+            reply(answer.reply);
+            return;
+          }
+          const result = {
+            schema: answer.schema,
+            notes: [...(local ? missingFrom(answer.schema, local.schema) : []), ...answer.notes],
+            files: [],
+          };
+          show(result);
           reply(answer.reply);
+          await write(result, files);
         } catch (error) {
           // Nothing can be added to a reply after the user stops it.
           if (abortSignal?.aborted) return;
