@@ -1,8 +1,11 @@
+import axios, { isAxiosError } from "axios";
 import { ApiError } from "./api-error";
 import type { CodeFile, Note, Schema } from "./schema/types";
 import { getHumanToken } from "./turnstile";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const api = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000",
+});
 
 /** These match models/chat.py in the backend. */
 export type ChatRequest = {
@@ -22,30 +25,28 @@ export const MAX_HISTORY_TEXT = 4_000;
 /** The answer comes first. If it has a schema, the AI's files follow one by one. */
 export async function askAI(body: ChatRequest, signal?: AbortSignal) {
   const humanToken = await getHumanToken(signal);
-  let response: Response;
   try {
-    response = await fetch(`${API_URL}/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, humanToken }),
-      signal,
-    });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new ApiError("I can't reach the server right now. Try again soon.");
-  }
-  if (response.ok && response.body) {
-    const lines = readLines(response.body);
+    const { data } = await api.post<ReadableStream<Uint8Array>>(
+      "/chat",
+      { ...body, humanToken },
+      // Only this adapter can read the answer while it is still arriving.
+      { signal, adapter: "fetch", responseType: "stream" }
+    );
+    const lines = readLines(data);
     const { value } = await lines.next();
-    if (value) return { answer: value as ChatResponse, files: lines as AsyncGenerator<CodeFile> };
+    if (!value) throw new ApiError("The server sent an empty answer. Try again.");
+    return { answer: value as ChatResponse, files: lines as AsyncGenerator<CodeFile> };
+  } catch (error) {
+    if (signal?.aborted || !isAxiosError(error)) throw error;
+    if (!error.response) throw new ApiError("I can't reach the server right now. Try again soon.");
+    // The error is a stream too. A 422 carries a list of technical problems instead of a sentence.
+    const problem = await new Response(error.response.data).json().catch(() => null);
+    throw new ApiError(
+      typeof problem?.detail === "string"
+        ? problem.detail
+        : "The server couldn't read that message. Try a shorter one."
+    );
   }
-  const data = await response.json().catch(() => null);
-  // A 422 carries a list of technical problems instead of a sentence.
-  throw new ApiError(
-    typeof data?.detail === "string"
-      ? data.detail
-      : "The server couldn't read that message. Try a shorter one."
-  );
 }
 
 /** Reads one JSON object from each line, as soon as it arrives. */
@@ -65,8 +66,8 @@ async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<unkn
 /** Null when the server can't be reached. */
 export async function getUsage(): Promise<Usage | null> {
   try {
-    const response = await fetch(`${API_URL}/usage`);
-    return response.ok ? await response.json() : null;
+    const { data } = await api.get<Usage>("/usage");
+    return data;
   } catch {
     return null;
   }
